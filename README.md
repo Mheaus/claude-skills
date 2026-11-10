@@ -76,6 +76,11 @@ git diff --cached | grep -inE \
 | [`scw-ls`](scw-ls/) | List all running Scaleway resources (instances, k8s, serverless, databases, storage…). |
 | [`scw-cost`](scw-cost/) | Scaleway billing summary — current-month spending, per-product breakdown, invoice history. |
 
+### Sécurité
+| Skill | Description |
+|-------|-------------|
+| [`security-morning`](security-morning/) | Routine sécurité du matin : lire les rapports des scanners, séparer le nouveau du bruit, vérifier l'exposition et les correctifs amont, mettre à jour le board, appliquer les correctifs possibles. Lit une `reference.local.md` pour les hôtes, le canal et le board. |
+
 ### Gandi / DNS
 | Skill | Description |
 |-------|-------------|
