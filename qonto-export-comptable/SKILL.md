@@ -95,6 +95,18 @@ attachmentCount`) built from `$WORK/tx.json`, and ask it to:
 4. write `$WORK/downloaded.tsv` — `txId, newName, originalName, bytes`;
 5. return only the counts and any failure. No prose, no URLs.
 
+### 3b. Drop what the firm does not want
+
+The local reference lists the document types that the firm asked you to leave out
+(for example payslips, payroll declarations, health-cover documents). The firm
+already holds them, often because it runs the payroll. If a downloaded piece is one
+of these types, delete the file and its row in `$WORK/downloaded.tsv`. Then give the
+line the status `CABINET` in `$WORK/statuses.tsv`. Do this before step 5, or
+`dedupe.mjs` and `recap.mjs` cite a file that is not in the export.
+
+**A quote (devis) is never a justificatif.** If the only piece on a transaction is a
+quote, remove it and look for the invoice. Never send a quote to the firm.
+
 ### 4. Fill the gaps from the Drive
 
 For every transaction with no Qonto attachment, look elsewhere in the Drive and
@@ -105,12 +117,14 @@ comment`. Copy the file into `$EXPORT/justificatifs/`.
 accounting fees, the social contributions, the health cover and the client invoices
 live. Ask the user for it when the reference is absent.
 
+Do not search for a document type that step 3b excludes. Mark the line `CABINET`.
+
 Two habits that pay off whatever the folder map:
 
-- **The monthly payroll declaration (DSN) is a strong justificatif.** Its "Total des
+- **The monthly payroll declaration (DSN) tells you the amounts.** Its "Total des
   cotisations" lines carry the employer social contributions and the pension amounts
-  that are debited the month after, so one file can justify several debits. Grep it
-  with `pdftotext -layout` rather than reading it.
+  that are debited the month after. Grep it with `pdftotext -layout` to check a
+  debit, even when the firm does not want the file in the export.
 - **A file is often filed in an adjacent month.** Match on amount, vendor and date,
   never on the folder it sits in.
 
@@ -155,8 +169,11 @@ Statuses come from `$WORK/statuses.tsv` — `txId, statut, comment`:
 - **OK** — the piece is in the export (set automatically when a file is mapped).
 - **RELEVE** — Qonto product, no third-party invoice exists; the statement is the piece.
 - **PARTIEL** — a piece is supplied but it does not cover the exact amount.
-- **A RECUPERER** — to ask the supplier.
+- **A RECUPERER** — to ask the supplier. A donation needs its tax receipt (reçu fiscal):
+  a bank line is not enough to claim the tax reduction.
 - **PORTAIL** — to download from an administrative portal.
+- **CABINET** — the firm already holds the piece (payslip, payroll declaration). Not
+  counted as missing.
 
 ### 8. LISEZ-MOI.md
 
@@ -195,8 +212,8 @@ lines still open grouped by reason. Be honest that a strict "0 missing" is out o
 
 Tax notices (corporate tax, VAT), employer social contributions beyond the DSN, pension
 funds beyond the DSN, internal transfers (owner draws, account to account) and salaries
-(they need the payslips). Mark them `PORTAIL` or `RELEVE` rather than chasing them. The
-local reference lists the ones already identified.
+(they need the payslips). Mark them `PORTAIL`, `RELEVE` or `CABINET` rather than
+chasing them. The local reference lists the ones already identified.
 
 ## Gotchas
 

@@ -56,7 +56,7 @@ for (const t of tx) {
 
   const statut = manualStatus ?? (files.length ? 'OK' : 'MANQUANT')
   if (statut === 'OK') nOk++
-  else if (statut !== 'RELEVE') nMissing++
+  else if (statut !== 'RELEVE' && statut !== 'CABINET') nMissing++
 
   const cats = [...new Set(files.map((f) => f.split('/')[0]))]
   const categorie =
@@ -117,7 +117,7 @@ const pieces = (prefix) =>
 
 console.log(`lignes: ${rows.length}`)
 console.log(
-  `justifies: ${nOk}   releve seul: ${rows.filter((r) => r[10] === 'RELEVE').length}   restants: ${nMissing}`,
+  `justifies: ${nOk}   releve seul: ${rows.filter((r) => r[10] === 'RELEVE').length}   cabinet: ${rows.filter((r) => r[10] === 'CABINET').length}   restants: ${nMissing}`,
 )
 console.log(`debits: ${fr(debits)}   credits: ${fr(credits)}`)
 console.log(`pieces ventes: ${pieces('ventes/')}   pieces achats: ${pieces('achats/')}`)
