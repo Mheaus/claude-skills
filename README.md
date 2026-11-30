@@ -80,6 +80,19 @@ git diff --cached | grep -inE \
 | Skill | Description |
 |-------|-------------|
 | [`security-morning`](security-morning/) | Routine sécurité du matin : lire les rapports des scanners, séparer le nouveau du bruit, vérifier l'exposition et les correctifs amont, mettre à jour le board, appliquer les correctifs possibles. Lit une `reference.local.md` pour les hôtes, le canal et le board. |
+| [`security-upgrade`](security-upgrade/) | Monte un service auto-hébergé sur une version corrigée : délai et notes de release, scan de la cible, sauvegarde, test sur une copie des données, déploiement par la plateforme en stop-first, sondes publiques avant/après, retour arrière au moindre écart, scan final et ticket. Lit une `reference.local.md` pour la plateforme et les sondes. |
+
+### Secrets / LastPass
+
+Ces skills passent par l'outil `lastpass/scripts/lp`, qui n'écrit jamais la valeur
+d'un secret dans sa sortie. Le login (`lpass login --trust`) reste à l'utilisateur.
+
+| Skill | Description |
+|-------|-------------|
+| [`lastpass`](lastpass/) | Règles communes et outil `lp` : état du coffre, désignation d'un item, aucune valeur dans une sortie d'outil. Lit une `reference.local.md` pour le compte et les dossiers. |
+| [`secret-use`](secret-use/) | Consommer un secret : l'injecter dans l'environnement d'une commande, l'écrire en fichier 600, le copier dans le keychain ou le presse-papiers. |
+| [`secret-create`](secret-create/) | Créer ou faire tourner un secret : valeur aléatoire, ou jeton rendu par une commande, enregistré directement par un pipe. |
+| [`secret-exchange`](secret-exchange/) | Échanger un secret entre l'utilisateur et l'agent : dialogue à saisie masquée, item créé dans l'app, presse-papiers ; jamais par le chat. |
 
 ### Gandi / DNS
 | Skill | Description |
