@@ -45,6 +45,37 @@ Knowing the cause tells you where to look.
 Do not touch a smell that is a real requirement. A monospace serial number, a `LIVE` badge on a
 real live stream, or a brand that is purple stay. The test is motivation, not the pattern.
 
+## Materials for the fixes
+
+When a fix needs a component or an image, take it from these sources. Do not hand-roll it.
+
+### Components: HeroUI
+
+- Build controls and surfaces with [HeroUI](https://www.heroui.com) (`@heroui/react`): `Button`,
+  `Input`, `Select`, `Table`, `Modal`, `Tabs`, `Chip`, `Card`, and the others.
+- Do not write a `div` with `border rounded-xl p-4 shadow-sm` when a HeroUI component or plain
+  spacing does the job.
+- Set the accent color and the radius in the HeroUI theme (`heroui()` plugin config), not with
+  classes on each component. The theme is where smell 4 gets fixed.
+- `Chip` and `Badge` follow smell 3: only for an exceptional state.
+- If the project already uses another component library, keep it. Do not mix two libraries
+  on one screen. Propose the move to HeroUI in the report.
+
+### Placeholder content: fal
+
+- If a screen needs an image (avatar, product photo, illustration, cover, empty state), generate
+  it with the fal MCP: call `recommend_model` with the request, then the `next_call` tool it
+  returns.
+- Do not use gray boxes, `placehold.co`, picsum, random Unsplash URLs or emoji as images.
+- Write the prompt from the product domain, with the same style for all images of a screen.
+  An inventory app gets photos of real stock, not abstract 3D blobs (smell 4 in image form).
+- Download each result into the assets folder of the project and reference the local file.
+  Do not hotlink the fal URL.
+- Generate only the images that the screen shows. Generation costs money: one batch with
+  `submit_jobs`, not one call per retry.
+- Placeholder text follows smell 7: realistic data of the domain, never "Lorem ipsum" or
+  "John Doe".
+
 ## The eight smells
 
 ### 1. Monospace eyebrows and tactical furniture
@@ -91,7 +122,7 @@ real live stream, or a brand that is purple stay. The test is motivation, not th
 - **Smell:** cards with a notch or a colored pill tab on the top edge; cards in cards in cards;
   a `repeat(auto-fit, minmax(280px, 1fr))` grid of identical bordered boxes
   (`border rounded-xl p-4 shadow-sm` everywhere).
-- **Fix:** separate content with space, divider rules and type scale. Set a priority: the main
+- **Fix:** separate content with space, HeroUI `Divider` and type scale. Set a priority: the main
   workspace is large and asymmetric, the secondary details are compact. A container must have a
   reason — a selectable item, a draggable item, a separate surface.
 
