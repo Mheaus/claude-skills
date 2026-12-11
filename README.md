@@ -43,7 +43,7 @@ git diff --cached | grep -inE \
 | [`add-dark-mode`](add-dark-mode/) | Add dark mode with colors, shadows, and surfaces handled the way a designer would. |
 | [`dark-mode-image`](dark-mode-image/) | Create dark-mode variants of raster images for dark UI contexts. |
 | [`ui-polish`](ui-polish/) | Corrige les détails d'UI subtilement cassés (cartes cliquables accessibles, rayons concentriques, icône alignée sur la 1re ligne, zones tactiles, tableaux scrollables, menus en subgrid), d'après le cours *Build UIs that don't suck* d'Adam Wathan. |
-| [`ui-smells`](ui-smells/) | Audite un écran contre huit « smells » d'UI générée par LLM (eyebrows monospace, fuite de contexte dans le texte, badges qui clignotent, violet/aurora, cartes imbriquées, emojis, copy marketing, faux bon goût crème/serif) et coupe tout ce qui n'est pas motivé. |
+| [`ui-smells`](ui-smells/) | Audite un écran contre huit « smells » d'UI générée par LLM (eyebrows monospace, fuite de contexte dans le texte, badges qui clignotent, violet/aurora, cartes imbriquées, emojis, copy marketing, faux bon goût crème/serif) et coupe tout ce qui n'est pas motivé. Corrige avec les composants HeroUI et des images placeholder générées par fal. |
 | [`canonicalize-tailwind`](canonicalize-tailwind/) | Sort, normalize, deduplicate, and resolve conflicting Tailwind utility classes. |
 | [`brand-kit`](brand-kit/) | Generate a complete visual identity and marketing-site mockup board from a product idea. |
 
