@@ -104,6 +104,12 @@ of `new`, `put`, `ask`, `mv` and `rm`, and stops.
 - **`lpass add` removes the spaces at the start and the end of a value.** `lp put`
   refuses such a value instead of saving a changed value.
 - **`lpass sync` does not download the vault.** It only waits for the uploads.
+- **After an update of lastpass-cli, lpass-touchid refuses `lpass`.** The error says
+  `no valid signature with the hardened runtime` or `is not a trusted lpass`. The
+  new binary must be signed again and trusted. Tell the user that a Touch ID prompt
+  `trust the lpass binary at …` comes, then run `lpass-touchid harden`.
+- **A refusal that names another caller** (a shell, a script) means that something
+  called `lpass-touchid` directly. Do not work around it. Tell the user.
 
 ## Confirm first
 
@@ -127,7 +133,8 @@ lpass login --trust <email>
 ```
 
 Then, for Touch ID, install lpass-touchid (see its README), run
-`lpass-touchid setup`, and export `LPASS_ASKPASS` in the shell profile.
+`lpass-touchid harden`, then `lpass-touchid setup`, and export `LPASS_ASKPASS` in
+the shell profile. `setup` reads the master password: the user must run it.
 
 Each machine needs its own login and its own `setup`: the sealed password works
 only with the Secure Enclave of the Mac that sealed it.
