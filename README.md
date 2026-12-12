@@ -86,7 +86,9 @@ git diff --cached | grep -inE \
 ### Secrets / LastPass
 
 Ces skills passent par l'outil `lastpass/scripts/lp`, qui n'écrit jamais la valeur
-d'un secret dans sa sortie. Le login (`lpass login --trust`) reste à l'utilisateur.
+d'un secret dans sa sortie. Avec [lpass-touchid](https://github.com/sakuga-software/lpass-touchid),
+`lp unlock` rouvre le coffre par Touch ID ; sinon le login (`lpass login --trust`)
+reste à l'utilisateur.
 
 | Skill | Description |
 |-------|-------------|
