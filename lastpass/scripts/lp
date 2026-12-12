@@ -1,0 +1,479 @@
+#!/bin/bash
+# Move secrets between LastPass and commands without printing them.
+#
+# Usage:
+#   lp status
+#   lp unlock
+#   lp ls [FOLDER]
+#   lp info ITEM
+#   lp run VAR=ITEM[#FIELD] [VAR=ITEM[#FIELD]...] -- COMMAND [ARGS...]
+#   lp file ITEM[#FIELD] PATH
+#   lp keychain ITEM[#FIELD] SERVICE
+#   lp clip ITEM[#FIELD]
+#   lp new NAME [LENGTH] [--username U] [--url URL] [--no-symbols]
+#   COMMAND | lp put NAME [--username U] [--url URL]
+#   lp ask NAME [MESSAGE]
+#   lp mv ITEM FOLDER
+#   lp rm ITEM
+#
+# ITEM is an exact id, an exact "Folder/Name" path, or an exact name.
+# If more than one item matches, the script stops and lists the matches.
+# FIELD is password (default), username, url, notes, or a custom field name.
+# A NAME without a "/" goes in the folder $LP_FOLDER (default: "Claude").
+#
+# Environment:
+#   LP_FOLDER   Default folder for new items.
+#   FORCE=1     Let "put", "ask" and "file" replace a value that exists.
+#   DRY=1       Make "put", "ask", "mv" and "rm" print the plan and stop.
+#   LPASS_ASKPASS  If it is lpass-touchid, a locked vault asks for Touch ID.
+#                  If it is not set, lp uses $LP_TOUCHID when that file exists.
+#
+# WARNING: No subcommand writes a secret value to stdout or stderr.
+# Do not add one. The output of this script goes into agent transcripts.
+
+set -euo pipefail
+
+export LPASS_DISABLE_PINENTRY=1
+LP_FOLDER="${LP_FOLDER:-Claude}"
+LP_TOUCHID="${LP_TOUCHID:-$HOME/.local/bin/lpass-touchid}"
+if [ -z "${LPASS_ASKPASS:-}" ] && [ -x "$LP_TOUCHID" ]; then
+	export LPASS_ASKPASS="$LP_TOUCHID"
+fi
+CLIP_SECONDS=45
+
+die() {
+	echo "lp: $*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+# stdin is /dev/null, so lpass never waits for a password on stdin.
+# Without LPASS_ASKPASS, a locked vault fails at once. With lpass-touchid,
+# it shows a Touch ID prompt that closes after 60 s.
+lpq() {
+	lpass "$@" --color=never </dev/null
+}
+
+# Keeps a copy of the username, because "lpass logout" deletes it.
+remember_user() {
+	local src="${LPASS_HOME:-$HOME/.lpass}/username" dst="${XDG_CONFIG_HOME:-$HOME/.config}/lp/username"
+	[ -s "$src" ] || return 0
+	mkdir -p "$(dirname "$dst")"
+	(umask 077 && cp "$src" "$dst")
+}
+
+cached_user_file() {
+	local f
+	for f in "${LPASS_HOME:-$HOME/.lpass}/username" "${XDG_CONFIG_HOME:-$HOME/.config}/lp/username"; do
+		if [ -s "$f" ]; then
+			printf '%s' "$f"
+			return
+		fi
+	done
+}
+
+locked_hint() {
+	if [ -n "${LPASS_ASKPASS:-}" ]; then
+		echo "Touch ID was refused, cancelled or timed out. Ask the user to touch the sensor, then retry. If the user is away, wait."
+	else
+		echo "Ask the user to run: ! lpass login --trust <email>"
+	fi
+}
+
+require_login() {
+	if ! lpq status -q 2>/dev/null; then
+		die "LastPass is logged out. Run: lp unlock"
+	fi
+	if ! lpq ls --sync=auto >/dev/null 2>&1; then
+		die "The vault is locked. $(locked_hint)"
+	fi
+	remember_user
+}
+
+full_name() {
+	case "$1" in
+	*/*) printf '%s' "$1" ;;
+	*) printf '%s/%s' "$LP_FOLDER" "$1" ;;
+	esac
+}
+
+# Prints "id<TAB>path" for each item that matches $1 exactly.
+matches() {
+	lpq ls --sync=no --format='%ai	%/as%/ag%an' |
+		awk -F'\t' -v q="$1" '
+			$1 == q || $2 == q { print; next }
+			{ n = $2; sub(/.*\//, "", n); if (n == q) print }
+		'
+}
+
+resolve_id() {
+	local found count
+	found="$(matches "$1")"
+	count="$(printf '%s' "$found" | grep -c . || true)"
+	if [ "$count" -eq 0 ]; then
+		die "no item matches '$1'"
+	fi
+	if [ "$count" -gt 1 ]; then
+		echo "lp: $count items match '$1'. Use an id or the full path:" >&2
+		printf '%s\n' "$found" >&2
+		exit 1
+	fi
+	# A new item has the id 0 until the next full download of the vault.
+	# lpass also accepts the path, so use the path in that case.
+	if [ "${found%%	*}" = 0 ]; then
+		printf '%s' "${found#*	}"
+	else
+		printf '%s' "${found%%	*}"
+	fi
+}
+
+exists() {
+	[ -n "$(matches "$1")" ]
+}
+
+# A new item has the id 0 in the local cache. After an upload, the lpass
+# uploader downloads the vault again, and the new item gets its real id.
+# "lpass sync" waits for the uploader. If LastPass throttles the download,
+# the id stays 0 and resolve_id falls back to the path.
+settle() {
+	lpq sync >/dev/null 2>&1 || true
+}
+
+# lpass sends the id to the server for edit, mv and rm. A new item has the
+# id 0 until the uploader downloads the vault again, and the server refuses it.
+# "lpass edit" with a name can also create a duplicate.
+resolve_real_id() {
+	local id
+	id="$(resolve_id "$1")"
+	case "$id" in
+	*[!0-9]*) die "'$1' has no id yet, because LastPass refused the download after the upload. Reads work. Retry in some minutes, or ask the user to do the change in the LastPass app." ;;
+	esac
+	printf '%s' "$id"
+}
+
+split_ref() {
+	REF_ITEM="${1%%#*}"
+	if [ "$REF_ITEM" = "$1" ]; then
+		REF_FIELD=password
+	else
+		REF_FIELD="${1#*#}"
+	fi
+}
+
+# Writes the value of $2 for item id $1 to stdout. Call it only into a pipe,
+# a file, or a command substitution.
+read_value() {
+	case "$2" in
+	password | username | url | notes) lpq show --sync=no "--$2" "$1" ;;
+	*) lpq show --sync=no "--field=$2" "$1" ;;
+	esac
+}
+
+cmd_status() {
+	if lpq status -q 2>/dev/null && env -u LPASS_ASKPASS lpass ls --sync=auto --color=never </dev/null >/dev/null 2>&1; then
+		echo unlocked
+	else
+		echo "locked. Run: lp unlock"
+		exit 1
+	fi
+}
+
+# Logs in again with the cached username, or wakes the agent. With
+# lpass-touchid, both ask for Touch ID. Without it, only the user can do it.
+cmd_unlock() {
+	local user_file
+	user_file="$(cached_user_file)"
+	if lpq status -q 2>/dev/null && env -u LPASS_ASKPASS lpass ls --sync=auto --color=never </dev/null >/dev/null 2>&1; then
+		remember_user
+		echo unlocked
+		return
+	fi
+	[ -n "${LPASS_ASKPASS:-}" ] || die "no Touch ID helper. Ask the user to run: ! lpass login --trust <email>"
+	if ! lpq status -q 2>/dev/null; then
+		[ -n "$user_file" ] || die "no cached username. Ask the user to run: ! lpass login --trust <email>"
+		lpq login --trust "$(cat "$user_file")" >/dev/null 2>&1 || die "login failed. $(locked_hint)"
+	fi
+	lpq ls --sync=auto >/dev/null 2>&1 || die "$(locked_hint)"
+	remember_user
+	echo unlocked
+}
+
+cmd_ls() {
+	require_login
+	lpq ls --sync=no --format='%ai	%/as%/ag%an	%am' ${1:+"$1"}
+}
+
+cmd_info() {
+	require_login
+	local id
+	id="$(resolve_id "$1")"
+	lpq show --sync=no --json "$id" | jq '.[0] | {
+		id, name, fullname, group, share,
+		username_set: (.username != ""),
+		url, last_modification_gmt, last_touch,
+		password_set: (.password != ""),
+		notes_set: (.note != ""),
+		fields: [(.fields // [])[] | .name]
+	}'
+}
+
+cmd_run() {
+	require_login
+	local -a assigns=()
+	while [ $# -gt 0 ] && [ "$1" != "--" ]; do
+		case "$1" in
+		[A-Za-z_]*=?*) assigns+=("$1") ;;
+		*) die "run: expected VAR=ITEM[#FIELD] or --, got '$1'" ;;
+		esac
+		shift
+	done
+	[ $# -gt 1 ] || die "run: give the command after --"
+	shift
+	[ ${#assigns[@]} -gt 0 ] || die "run: give at least one VAR=ITEM"
+	local a var id value
+	for a in "${assigns[@]}"; do
+		var="${a%%=*}"
+		split_ref "${a#*=}"
+		id="$(resolve_id "$REF_ITEM")"
+		value="$(read_value "$id" "$REF_FIELD")" || die "run: cannot read $REF_FIELD of '$REF_ITEM'"
+		[ -n "$value" ] || die "run: $REF_FIELD of '$REF_ITEM' is empty"
+		export "$var=$value"
+	done
+	unset value
+	exec "$@"
+}
+
+cmd_file() {
+	require_login
+	[ $# -eq 2 ] || die "file: give ITEM[#FIELD] PATH"
+	split_ref "$1"
+	local path="$2" id tmp
+	if [ -e "$path" ] && [ "${FORCE:-0}" != 1 ]; then
+		die "file: '$path' exists. Set FORCE=1 to replace it."
+	fi
+	id="$(resolve_id "$REF_ITEM")"
+	tmp="$(dirname "$path")/.lp.$$"
+	(umask 077 && read_value "$id" "$REF_FIELD" >"$tmp") || {
+		rm -f "$tmp"
+		die "file: cannot read $REF_FIELD of '$REF_ITEM'"
+	}
+	mv -f "$tmp" "$path"
+	echo "wrote $REF_FIELD of $id to $path (mode 600)"
+}
+
+cmd_keychain() {
+	require_login
+	[ $# -eq 2 ] || die "keychain: give ITEM[#FIELD] SERVICE"
+	split_ref "$1"
+	local service="$2" id value want got
+	id="$(resolve_id "$REF_ITEM")"
+	value="$(read_value "$id" "$REF_FIELD")" || die "keychain: cannot read $REF_FIELD of '$REF_ITEM'"
+	value="${value//\\/\\\\}"
+	value="${value//\"/\\\"}"
+	# "security -i" reads the command on stdin, so the value stays out of the process list.
+	printf 'add-generic-password -U -a "%s" -s "%s" -w "%s"\n' "$USER" "$service" "$value" |
+		security -i >/dev/null 2>&1 || die "keychain: security refused the item"
+	want="$(read_value "$id" "$REF_FIELD" | shasum -a 256)"
+	got="$(security find-generic-password -a "$USER" -s "$service" -w 2>/dev/null | shasum -a 256)"
+	[ "$want" = "$got" ] || die "keychain: the value in the keychain is not the LastPass value"
+	unset value
+	echo "stored $REF_FIELD of $id in keychain service '$service' (account $USER)"
+}
+
+cmd_clip() {
+	require_login
+	[ $# -eq 1 ] || die "clip: give ITEM[#FIELD]"
+	split_ref "$1"
+	local id sum
+	id="$(resolve_id "$REF_ITEM")"
+	read_value "$id" "$REF_FIELD" | tr -d '\n' | pbcopy
+	sum="$(pbpaste | shasum -a 256)"
+	(
+		sleep "$CLIP_SECONDS"
+		if [ "$(pbpaste | shasum -a 256)" = "$sum" ]; then
+			printf '' | pbcopy
+		fi
+	) >/dev/null 2>&1 &
+	echo "copied $REF_FIELD of $id to the clipboard; it clears in ${CLIP_SECONDS}s"
+}
+
+parse_meta() {
+	META_USER=""
+	META_URL=""
+	META_SYMBOLS=1
+	META_REST=()
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--username) META_USER="$2"; shift ;;
+		--username=*) META_USER="${1#*=}" ;;
+		--url) META_URL="$2"; shift ;;
+		--url=*) META_URL="${1#*=}" ;;
+		--no-symbols) META_SYMBOLS=0 ;;
+		*) META_REST+=("$1") ;;
+		esac
+		shift
+	done
+}
+
+# Reads the value on stdin and saves it in the item $1.
+# A value with a newline goes in the notes, because the template
+# keeps only the first line of the Password field.
+store() {
+	local name="$1" value id
+	value="$(cat)"
+	[ -n "$value" ] || die "the value is empty; nothing saved"
+	local multi=0
+	case "$value" in *$'\n'*) multi=1 ;; esac
+	if [ "$multi" = 0 ]; then
+		case "$value" in
+		[[:space:]]* | *[[:space:]]) die "the value starts or ends with a space, and lpass removes it; nothing saved" ;;
+		esac
+	fi
+
+	if exists "$name"; then
+		[ "${FORCE:-0}" = 1 ] || die "'$name' exists. Set FORCE=1 to replace its value."
+		id="$(resolve_real_id "$name")"
+		if [ "$multi" = 1 ]; then
+			printf '%s' "$value" | lpass edit --sync=no --non-interactive --notes "$id" >/dev/null
+		else
+			printf '%s' "$value" | lpass edit --sync=no --non-interactive --password "$id" >/dev/null
+		fi
+		unset value
+		settle
+		echo "updated $id ($name)"
+		return
+	fi
+
+	{
+		[ -n "$META_USER" ] && printf 'Username: %s\n' "$META_USER"
+		[ -n "$META_URL" ] && printf 'URL: %s\n' "$META_URL"
+		if [ "$multi" = 1 ]; then
+			printf 'Notes:\n%s' "$value"
+		else
+			printf 'Password: %s\n' "$value"
+		fi
+	} | lpass add --sync=no --non-interactive "$name" >/dev/null
+	unset value
+	settle
+	id="$(resolve_id "$name")"
+	if [ "$multi" = 1 ]; then
+		echo "created $id ($name); read it with $name#notes"
+	else
+		echo "created $id ($name)"
+	fi
+}
+
+dry_or_go() {
+	if [ "${DRY:-0}" = 1 ]; then
+		echo "DRY: $*"
+		exit 0
+	fi
+}
+
+cmd_new() {
+	require_login
+	parse_meta "$@"
+	[ ${#META_REST[@]} -ge 1 ] || die "new: give NAME [LENGTH]"
+	local name length chars
+	name="$(full_name "${META_REST[0]}")"
+	length="${META_REST[1]:-32}"
+	case "$length" in '' | *[!0-9]*) die "new: LENGTH must be a number" ;; esac
+	[ "$length" -ge 12 ] || die "new: LENGTH must be 12 or more"
+	exists "$name" && die "new: '$name' exists. Use put with FORCE=1 to rotate it."
+	if [ "$META_SYMBOLS" = 1 ]; then
+		chars='A-Za-z0-9!#%+,.:=@^_~-'
+	else
+		chars='A-Za-z0-9'
+	fi
+	dry_or_go "create '$name' with a random value of $length characters"
+	local value
+	# head closes the pipe early, so tr gets SIGPIPE. Turn off pipefail for this pipe only.
+	value="$(set +o pipefail; LC_ALL=C tr -dc "$chars" </dev/urandom | head -c "$length")"
+	[ ${#value} -eq "$length" ] || die "new: the random value is too short"
+	printf '%s' "$value" | store "$name"
+	unset value
+}
+
+cmd_put() {
+	require_login
+	parse_meta "$@"
+	[ ${#META_REST[@]} -eq 1 ] || die "put: give NAME, and the value on stdin"
+	[ ! -t 0 ] || die "put: pipe the value on stdin"
+	local name
+	name="$(full_name "${META_REST[0]}")"
+	dry_or_go "save stdin in '$name'"
+	store "$name"
+}
+
+cmd_ask() {
+	require_login
+	[ $# -ge 1 ] || die "ask: give NAME [MESSAGE]"
+	local name message value
+	name="$(full_name "$1")"
+	message="${2:-Paste the secret for $name. Claude will not see it.}"
+	if exists "$name" && [ "${FORCE:-0}" != 1 ]; then
+		die "ask: '$name' exists. Set FORCE=1 to replace its value."
+	fi
+	META_USER=""
+	META_URL=""
+	dry_or_go "open a hidden-input dialog and save the answer in '$name'"
+	value="$(osascript \
+		-e 'on run argv' \
+		-e 'activate' \
+		-e 'text returned of (display dialog (item 1 of argv) with title "Secret for Claude" default answer "" with hidden answer buttons {"Cancel", "Save"} default button "Save" giving up after 600)' \
+		-e 'end run' "$message" 2>/dev/null)" || die "ask: the user cancelled, or the dialog timed out"
+	[ -n "$value" ] || die "ask: the answer is empty; nothing saved"
+	printf '%s' "$value" | store "$name"
+	unset value
+}
+
+cmd_mv() {
+	require_login
+	[ $# -eq 2 ] || die "mv: give ITEM FOLDER"
+	local id
+	id="$(resolve_real_id "$1")"
+	dry_or_go "move $id ($1) to '$2'"
+	lpq mv --sync=no "$id" "$2"
+	settle
+	lpq sync >/dev/null
+	echo "moved $id to $2"
+}
+
+cmd_rm() {
+	require_login
+	[ $# -eq 1 ] || die "rm: give ITEM"
+	local id
+	id="$(resolve_real_id "$1")"
+	dry_or_go "delete $id ($1)"
+	lpq rm --sync=no "$id"
+	settle
+	echo "deleted $id ($1)"
+}
+
+command -v lpass >/dev/null || die "lpass is missing. Install it: nb install lastpass-cli"
+[ $# -ge 1 ] || {
+	usage
+	exit 1
+}
+sub="$1"
+shift
+case "$sub" in
+status) cmd_status ;;
+unlock) cmd_unlock ;;
+ls) cmd_ls "$@" ;;
+info) cmd_info "$@" ;;
+run) cmd_run "$@" ;;
+file) cmd_file "$@" ;;
+keychain) cmd_keychain "$@" ;;
+clip) cmd_clip "$@" ;;
+new) cmd_new "$@" ;;
+put) cmd_put "$@" ;;
+ask) cmd_ask "$@" ;;
+mv) cmd_mv "$@" ;;
+rm) cmd_rm "$@" ;;
+-h | --help | help) usage ;;
+*) die "unknown subcommand '$sub'. Run lp --help." ;;
+esac
