@@ -126,6 +126,11 @@ rules for a reviewer that is out of quota, and the rules for comments from peopl
    - **A premise you are about to skip a finding on** — check it against the running system, not
      only the source: a schema constraint against the live database, a runtime value by executing
      the path. A finding worth skipping often sits next to a real defect it named wrongly.
+   - **A fact your reply states** (« the client is not in this repository », « nothing calls
+     this », « this cannot be proved here ») — search before you post it: `git grep` the callers and
+     consumers on `main` and on the heads of the open pull requests. Put the search and its result
+     in the reply. A finding that asks you to « confirm » a fact is a check to do, not a decision to
+     pass to the user.
 
    Say the result in the reply, the negative included: "checked the update path and the delete
    alongside the insert; only the insert could reach it, because …". That sentence is what stops the
@@ -188,6 +193,10 @@ rules for a reviewer that is out of quota, and the rules for comments from peopl
      with the reason. Do not skip the step in silence.
 
 10. **Report to the user**:
+    - **First, the blockers**: every unresolved thread, every review in `CHANGES_REQUESTED` and
+      every check that is not green, each with what closes it (a fact to check, a decision of the
+      user, a ticket). A reply does not close a thread, and the branch rules can block the merge on
+      it. Never write « nothing to fix » above an open P0 or P1.
     - List each comment and whether it was applied or skipped (with reason), **grouped by
       reviewer**, so it is visible that more than one looked
     - Say how many rounds there were, and whether step 8 ended quiet or hit its cap — "nobody else
