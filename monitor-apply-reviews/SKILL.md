@@ -20,7 +20,7 @@ facts of one repository (the real checks, the verb that restarts a reviewer, its
 
 ## What "green" means
 
-The loop ends when **all six** hold. Check all six — most of them are silent when they fail.
+The loop ends when **all seven** hold. Check all seven — most of them are silent when they fail.
 
 1. Every check on the head commit is `pass` or `skipping`. A check that fails only because a
    reviewer refused for quota does not count, but only when a review body or a status description
@@ -31,6 +31,10 @@ The loop ends when **all six** hold. Check all six — most of them are silent w
 5. Every reviewer has reviewed the current head, or is recorded as unavailable (quota with no
    return time, or a return time after the wall clock of §6).
 6. Nothing is left unpushed locally.
+7. No review thread is unresolved. A reply does not close a thread: condition 3 holds on a P1 that
+   you declined, and the branch rules can still block the merge on it. Resolve a thread after the
+   fix, or after a reply that the facts settle. If the thread needs the user, it is a blocker:
+   report it as one (§7), never as green.
 
 `gh pr checks` alone answers only the first. A pull request whose checks are all green and whose
 review still says `CHANGES_REQUESTED` cannot be merged, and nothing in the checks says so.
@@ -94,6 +98,19 @@ When a finding claims a constraint or a behaviour, check it against the running 
 against the source: a schema constraint against the live database, a runtime value by executing the
 path. A finding worth skipping frequently points at a real defect next to the one it names — this
 is the single highest-value habit in this skill.
+
+**A reply that states a fact cites the search that proves it.** « The client is not in this
+repository », « nothing calls this route », « this cannot be proved here » are facts, not reasons.
+Before you post one, search: `git grep` the callers and consumers on `main` and on the heads of the
+open pull requests, and read the result. Put the search and its result in the reply. On #1505 an
+agent declined a P1 with « the board firmware is not in this repository »; the board client was in
+`apps/machine` all along, and it did not call the route at all. The search made the finding moot,
+and the unverified claim left it open.
+
+**A finding that asks you to confirm a fact is a check, not a decision.** « Confirm that every
+deployed board sends a v7 id » means: look at the code that sends it. Do the check, then reply with
+what you found. A finding goes to the user only if a choice of behaviour remains after the check. In
+that case, give the user the result of the check with the options.
 
 Two shapes that cost a round each when missed:
 
@@ -276,11 +293,12 @@ base branch too, then say so and stop treating it as a blocker.
 End the loop and report when any of these fires. None of them is a failure — an unfinished loop
 reported honestly is worth more than a loop that keeps going.
 
-- **Green.** All six conditions of the header hold.
+- **Green.** All seven conditions of the header hold.
 - **Three consecutive rounds each raising a genuinely new product defect.** Not a new test request,
   not a follow-up on your own fix — a new defect in the code under review. That is the change
   speaking, not a queue: stop and put it to the user.
-- **A finding that needs a decision you cannot default.** Which roles may do a thing, whether a
+- **A finding that needs a decision you cannot default** — after you did every check it asks for
+  (§2b). Which roles may do a thing, whether a
   behaviour is wanted, what a figure should mean. Apply nothing, state the options, ask.
 - **A fix that would exceed the pull request's subject.** File it, name the ticket in the reply,
   leave it.
@@ -308,13 +326,16 @@ reason.
 
 ## 7. Report
 
+- **First, the blockers.** Every unresolved thread, every review in `CHANGES_REQUESTED` and every
+  check that is not green, each with the one thing that closes it: a fact to check, a decision of the
+  user, or a ticket. Do not write « nothing to fix » or « nothing to push » above an open P0 or P1.
 - Every finding, grouped by reviewer: applied with its SHA, or skipped with its reason.
 - Every comment from a person, and what you did with it.
 - How many rounds, and what ended each one.
 - Which reviewers answered, which were asked twice, which never came, and which refused for quota
   (with the return time, or "no return time"). A refusal is never "no findings".
 - The recording of §6b, or why there is none.
-- The final state of all six green conditions — and for any that is not met, what it needs from
+- The final state of all seven green conditions — and for any that is not met, what it needs from
   the user.
 - Anything anticipation caught that no reviewer raised. This is the part worth reading.
 
