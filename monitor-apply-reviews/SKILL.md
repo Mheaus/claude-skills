@@ -102,26 +102,15 @@ is the single highest-value habit in this skill.
 **A reply that states a fact cites the search that proves it.** « The client is not in this
 repository », « nothing calls this route », « this cannot be proved here » are facts, not reasons.
 Before you post one, search: `git grep` the callers and consumers on `main` and on the heads of the
-open pull requests, and read the result. Put the search and its result in the reply. On #1505 an
-agent declined a P1 with « the board firmware is not in this repository »; the board client was in
-`apps/machine` all along, and it did not call the route at all. The search made the finding moot,
-and the unverified claim left it open.
+open pull requests, and read the result. Put the search and its result in the reply. An
+unverified claim leaves the finding open, and the code it denies is often one directory away.
 
 **A finding that asks you to confirm a fact is a check, not a decision.** « Confirm that every
 deployed board sends a v7 id » means: look at the code that sends it. Do the check, then reply with
 what you found. A finding goes to the user only if a choice of behaviour remains after the check. In
 that case, give the user the result of the check with the options.
 
-Two shapes that cost a round each when missed:
-
-- **A guard that restates a domain notion** (« a real sale », « the level a row leaves », « a
-  stated level ») — grep how the repository already states it (`REAL_SALE`, `SALE_ELIGIBLE`,
-  `SLOT_LEVEL_X`…) and reuse that constant, or copy it verbatim and say so. Re-deriving it by hand
-  is how a pickup, a refund or a null product each became their own round.
-- **A guard added in one query** — a page usually reads the same predicate on three surfaces: the
-  row badge, the row preview and the write (and the bulk preview). A guard that lives in the write
-  alone leaves the row offering a button that fails, and the row unreachable by any correction.
-  Put it in the shared predicate, or make the write degrade (take no leg) rather than refuse.
+If a finding is about a guard or a predicate, read [`guards.md`](guards.md) before you write the fix.
 
 ### 2c. Anticipate the next review — before you push
 
@@ -147,6 +136,8 @@ tool changing its wording; grepping for one phrase gives a false green the day i
   have.
 - Reply to every comment: applied, with the commit SHA and what changed; or skipped, with the
   reason. Name the symmetric cases you checked (§4) — it is what stops the follow-up round.
+- Resolve a thread with a GraphQL variable (`-f query='mutation($id: ID!) {…}' -f id=<thread>`). An
+  id written into the query string breaks on the quotes of the shell.
 - End every body you post with `<!-- claude-reply -->`. You post with the user's login; the marker
   is what keeps the watch from reading your reply as a comment of the user.
 - When a reviewer is short of quota, put the fixes of one round into one push. Each push can use one
@@ -171,68 +162,25 @@ the loop then reads "quiet" as "green". A reviewer status can arrive in seconds 
 settled check alone: pass `EXPECT` (a regex of the CI check names, from `reference.local.md` or from
 the checks of the last PR on the base branch) so the quiet time waits for real CI.
 
-The watch stops after 20 minutes of quiet with settled checks. The cap is 45 minutes. Measured on
-2026-08-14/15 across four pull requests: the second reviewer landed 14, 25, 28 and 33 minutes after
-a push. A ten-minute window closed just before it each time. Two of those late findings were real
-functional defects.
-
-The watch stops on quiet, maybe before a far `until=`. If a reviewer still owes a review at that
-time, start a Monitor that sleeps until one minute after `until=`, then read the head again and ask
-once if nothing arrived.
-
-A reviewer that returns from a quota does not always come back by itself. When the clock passes its
-`until=` plus one minute and the watch shows no review of the head from it, ask it once (§3).
-
-Monitors die with the session. After a resume, take stock again (§1) before trusting anything,
-and re-arm the watch; stop the watch of the previous head when you push a new one, or two
-monitors report the same check twice. Resolve threads with a GraphQL variable
-(`-f query='mutation($id: ID!) {…}' -f id=<thread>`): interpolating the id into the query string
-breaks on the shell's quoting and reports « malformed ».
+The watch stops after 20 minutes of quiet with settled checks, or at the 45-minute cap. Stop the
+watch of the previous head when you push a new one. Read [`watching.md`](watching.md) if a reviewer
+gave a return time, after a session resume, or before you shorten a delay.
 
 ## 3. Reviewers that do not answer
 
 A round that waits forever on a reviewer with nothing to say is the main way this loop stalls.
 
-- **Refused for quota** — this is not silence, and the two bullets below do not apply to it.
-  Follow the quota rules further down: no request without a return time, one request at least one
-  minute after it otherwise.
-- **Requested but silent after one quiet window** — request once more. Do not request a third time;
-  say in the report that the reviewer never answered, and carry on. "Nobody else reviewed" and "I
-  stopped waiting" are different facts and the report must not blur them.
-- **Answered, then quiet after your push** — normal. Most reviewers re-review on a new commit;
-  give it one window before nudging.
-- **Never present on this repository** — do not wait at all. Name it once in the report and move on.
-- **Repeating the same minor note** (a confirmation wording, a message) on every pass, after an
-  answer — answer once with the reason, do not reword the copy a fourth time, and say in the report
-  that it was left on purpose. A reviewer's repetition is not a new finding.
+| The reviewer | What to do |
+|---|---|
+| Refused for quota | Apply the table of [`reviewer-availability.md`](../apply-reviews/reviewer-availability.md). No return time: never ask again in this run. A return time: ask once, at least one minute after it. |
+| Requested, silent for one quiet window | Ask once more, never a third time. Say in the report that it never answered. |
+| Quiet after your push | Normal. Give it one window first. |
+| Never present on this repository | Do not wait. Name it once in the report. |
+| Repeats the same minor note after an answer | Answer once with the reason. Say in the report that it stays on purpose. |
 
-Asking again is host-specific. The two shapes:
-
-```bash
-# a reviewer that is a GitHub account
-gh api --method POST repos/<owner>/<repo>/pulls/<n>/requested_reviewers \
-  -f 'reviewers[]=<login>' 2>/dev/null || true
-
-# a reviewer driven by a comment command — check the reviewer's own docs for the verb
-gh pr comment <n> --body "@<reviewer> review"
-```
-
-**Before you ask, apply the quota rules** of
-[`reviewer-availability.md`](../apply-reviews/reviewer-availability.md):
-
-- A reviewer that refused with **no return time** is not asked again in this run. A second request
-  returns the same refusal and uses nothing useful. Record it as unavailable and go on.
-- A reviewer that refused with a **return time** is asked **at least one minute after** that time,
-  once, and only if no review of the current head arrived by itself. Some bots write that time in
-  their first conversation comment and edit it in place: read the latest `updated_at` of that
-  comment, not the first one.
-- A new notice after your request gives a new time. Wait for it. Do not ask in a loop.
-- **A mention can start a coding agent.** A mention of `@copilot` in a comment starts Copilot's
-  coding agent, which pushes commits. Request that reviewer through `requested_reviewers` only.
-
-The verb that restarts a comment-driven reviewer, and whether it reviews each push by itself, are
-facts of one repository. Read them in `reference.local.md` if it exists. Otherwise take the verb
-from the reviewer's documentation, and check the head for a review before you use it.
+"Nobody else reviewed" and "I stopped waiting" are different facts. The report must not blur them.
+Before you ask a reviewer again, read [`asking-again.md`](asking-again.md): a wrong mention can start
+a coding agent that pushes commits.
 
 **A stale `CHANGES_REQUESTED` needs one of these on purpose.** A reviewer confirming your fixes in a
 thread does not lift the state of its review, and the pull request stays unmergeable with every
