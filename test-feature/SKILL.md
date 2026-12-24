@@ -74,7 +74,7 @@ It takes the PR of the current branch and prints `HOST`, `URL` and `COMMENT`.
 - `--github` uploads an image or a video up to 10 MB to GitHub (`gh pr comment --attach`, gh 2.99
   or later). The upload endpoint refuses an App installation token, so the script posts it with
   the user's own login: the comment has the user as its author. Use it only if the user asks.
-- With no PR, it uploads to MinIO and prints the URL: post it on the Linear issue (`save_comment`).
+- With no PR, it uploads to MinIO and prints the URL: post it as a comment on the Linear issue.
 
 Never publish a secret, a token or personal data. A screenshot or a log can show them.
 

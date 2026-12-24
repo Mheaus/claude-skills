@@ -26,11 +26,8 @@ No project is hardcoded — derive it, in this order:
 Never fall back to another team's project: a report full of another product's tickets is worse than no report.
 
 ### 3. List the available tasks (Linear)
-Use the Linear MCP tools (`mcp__claude_ai_Linear__list_issues`). If they aren't loaded, load them first via ToolSearch (`select:mcp__claude_ai_Linear__list_issues,mcp__claude_ai_Linear__get_issue,mcp__claude_ai_Linear__list_projects`).
-```
-list_issues(team: "<team>", state: "Todo", includeArchived: false, limit: 30,
-            fields: ["title", "priority", "estimate", "project", "team", "url"])
-```
+Read [`linear.md`](linear.md), then **list the open tickets** of the team.
+
 Scope to the active project when one is clear; keep the team-wide list when it isn't, so nothing relevant is hidden. Cross-check against `main`: an issue whose PR just merged may still show as Todo for a moment — don't offer something already done.
 
 ### 4. Report + ask
