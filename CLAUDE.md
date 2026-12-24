@@ -31,8 +31,8 @@ chaque nouveau client ou projet.
 
 ## Skills tiers : repo privé
 
-Les skills dont les droits de diffusion ne sont pas établis (`emil-*`, `design`, `ui-polish`,
-`animate` et la famille animation) sont ignorés ici. Ils vont dans un second dépôt, privé, qui partage le même dossier :
+Les skills dont les droits de diffusion ne sont pas établis (`emil-*`, `ui`, `design` et leur
+famille, `animate` et la famille animation) sont ignorés ici. Ils vont dans un second dépôt, privé, qui partage le même dossier :
 `bin/private-git` s'utilise comme `git`, et `bin/private-git add-all` indexe ces skills.
 
 ## Où vont les données spécifiques

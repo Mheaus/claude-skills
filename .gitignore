@@ -8,18 +8,27 @@ synced/
 .trash/
 
 # Third-party skills, kept in the private repository. See bin/private-git.
+add-dark-mode/
 animate/
 animation-*/
+brand-kit/
+canonicalize-tailwind/
+componentize/
 css-animations/
-design/
+dark-mode-image/
 debug-animation/
+design/
 emil-*/
 find-animation-opportunities/
 gesture-ui/
+ideas/
 improve-animations/
+make-responsive/
+markup-from-image/
 motion-*/
 pick-ui-library/
 prototype/
 review-animations/
 scroll-animations/
 ui-polish/
+ui/

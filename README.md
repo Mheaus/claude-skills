@@ -8,7 +8,7 @@ Pour synchroniser : `cd ~/.claude/skills && git pull` (ou `git push` après ajou
 Sur un nouveau clone, activer le garde-fou : `git config core.hooksPath .githooks`, et copier
 `forbidden-names.local.md` à la main depuis l'autre machine.
 
-Les skills tiers (`emil-*`, `design`, `ui-polish`, animation) ne sont pas ici : `bin/private-git` les suit dans un dépôt privé.
+Les skills tiers (`emil-*`, `ui`, `design` et leur famille, animation) ne sont pas ici : `bin/private-git` les suit dans un dépôt privé.
 
 ## ⚠️ Ce repo est public — les skills restent génériques
 
@@ -37,16 +37,7 @@ git diff --cached | grep -inE \
 ### Design & UI
 | Skill | Description |
 |-------|-------------|
-| [`ui`](ui/) | Explore, build, and refine UI. |
-| [`ideas`](ideas/) | Compare multiple UI options in-browser with the ui.sh picker. |
-| [`componentize`](componentize/) | Extract and organize existing UI into reusable components with thoughtful APIs. |
-| [`make-responsive`](make-responsive/) | Adapt existing UI across mobile, tablet, and desktop breakpoints. |
-| [`markup-from-image`](markup-from-image/) | Convert screenshots, Figma exports, mockups, or wireframes into semantic unstyled markup. |
-| [`add-dark-mode`](add-dark-mode/) | Add dark mode with colors, shadows, and surfaces handled the way a designer would. |
-| [`dark-mode-image`](dark-mode-image/) | Create dark-mode variants of raster images for dark UI contexts. |
 | [`ui-smells`](ui-smells/) | Audite un écran contre huit « smells » d'UI générée par LLM (eyebrows monospace, fuite de contexte dans le texte, badges qui clignotent, violet/aurora, cartes imbriquées, emojis, copy marketing, faux bon goût crème/serif) et coupe tout ce qui n'est pas motivé. Corrige avec les composants HeroUI et des images placeholder générées par fal. |
-| [`canonicalize-tailwind`](canonicalize-tailwind/) | Sort, normalize, deduplicate, and resolve conflicting Tailwind utility classes. |
-| [`brand-kit`](brand-kit/) | Generate a complete visual identity and marketing-site mockup board from a product idea. |
 
 ### PR & revue
 | Skill | Description |
