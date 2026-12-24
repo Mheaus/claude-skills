@@ -5,7 +5,10 @@ Skills Claude Code synchronisés entre le MacBook et le Mac mini (Tailscale).
 Ce repo est cloné dans `~/.claude/skills` sur les deux machines.
 Pour synchroniser : `cd ~/.claude/skills && git pull` (ou `git push` après ajout/modif d'un skill).
 
-- `ar` → symlink relatif vers `apply-reviews`
+Sur un nouveau clone, activer le garde-fou : `git config core.hooksPath .githooks`, et copier
+`forbidden-names.local.md` à la main depuis l'autre machine.
+
+Les skills tiers (`emil-*`, `design`, `ui-polish`, animation) ne sont pas ici : `bin/private-git` les suit dans un dépôt privé.
 
 ## ⚠️ Ce repo est public — les skills restent génériques
 
@@ -34,7 +37,6 @@ git diff --cached | grep -inE \
 ### Design & UI
 | Skill | Description |
 |-------|-------------|
-| [`design`](design/) | Design and build new UI with the complete ui.sh design guideline system. |
 | [`ui`](ui/) | Explore, build, and refine UI. |
 | [`ideas`](ideas/) | Compare multiple UI options in-browser with the ui.sh picker. |
 | [`componentize`](componentize/) | Extract and organize existing UI into reusable components with thoughtful APIs. |
@@ -42,7 +44,6 @@ git diff --cached | grep -inE \
 | [`markup-from-image`](markup-from-image/) | Convert screenshots, Figma exports, mockups, or wireframes into semantic unstyled markup. |
 | [`add-dark-mode`](add-dark-mode/) | Add dark mode with colors, shadows, and surfaces handled the way a designer would. |
 | [`dark-mode-image`](dark-mode-image/) | Create dark-mode variants of raster images for dark UI contexts. |
-| [`ui-polish`](ui-polish/) | Corrige les détails d'UI subtilement cassés (cartes cliquables accessibles, rayons concentriques, icône alignée sur la 1re ligne, zones tactiles, tableaux scrollables, menus en subgrid), d'après le cours *Build UIs that don't suck* d'Adam Wathan. |
 | [`ui-smells`](ui-smells/) | Audite un écran contre huit « smells » d'UI générée par LLM (eyebrows monospace, fuite de contexte dans le texte, badges qui clignotent, violet/aurora, cartes imbriquées, emojis, copy marketing, faux bon goût crème/serif) et coupe tout ce qui n'est pas motivé. Corrige avec les composants HeroUI et des images placeholder générées par fal. |
 | [`canonicalize-tailwind`](canonicalize-tailwind/) | Sort, normalize, deduplicate, and resolve conflicting Tailwind utility classes. |
 | [`brand-kit`](brand-kit/) | Generate a complete visual identity and marketing-site mockup board from a product idea. |
@@ -112,6 +113,7 @@ propre à une entité (compte, arborescence des documents, récurrences).
 | [`qonto-attach`](qonto-attach/) | Attacher un ou plusieurs fichiers à des transactions Qonto via le flux d'upload du MCP (request → PUT présigné → attach). |
 | [`qonto-justificatifs`](qonto-justificatifs/) | Rapprocher les transactions sans justificatif des fichiers d'un dossier de documents, les attacher, et rendre compte de ce qui reste. |
 | [`qonto-export-comptable`](qonto-export-comptable/) | Assembler le dossier mensuel pour la comptable : relevé, justificatifs séparés ventes/achats, récap CSV qui tombe sur le relevé, note de cadrage. |
+| [`qonto-facture-maintenance`](qonto-facture-maintenance/) | Prépare les factures de maintenance du mois dans Qonto depuis les tickets Linear récurrents : un brouillon par client, copié de sa dernière facture. |
 
 ### Divers
 | Skill | Description |

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Refuse a commit that adds private data to this public repository.
+# The private names are in forbidden-names.local.md, one extended regex per line.
+# That file is not tracked: copy it by hand to each machine.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+names=forbidden-names.local.md
+pattern=$(grep -vE '^(#|[[:space:]]*$)' "$names" 2> /dev/null | paste -sd'|' - || true)
+if [ -z "$pattern" ]; then
+  echo "pre-commit: $names is absent or empty, the audit cannot run. Commit refused." >&2
+  exit 1
+fi
+
+private_file=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.local\.md$|^(synced|\.trash)/' || true)
+added=$(git diff --cached -U0 --no-color --no-ext-diff --diff-filter=ACMR | awk '
+  /^diff --git / { header = 1 }
+  header && /^\+\+\+ / { file = substr($0, 7); next }
+  /^@@ / { header = 0; split($3, a, /[+,]/); line = a[2]; next }
+  !header && /^\+/ { print file ":" line ":" substr($0, 2); line++ }
+')
+
+report() { # <label> <extra grep flags> <regex>
+  [ -n "$added" ] || return 0
+  echo "$added" | awk -F: '{ l = $1 ":" $2; sub(/^[^:]*:[^:]*:/, ""); print l "\t" $0 }' \
+    | while IFS=$'\t' read -r at text; do
+        text=$(echo "$text" | sed -E 's/(git@github\.com|noreply@anthropic\.com|[A-Za-z0-9._-]+@example\.[a-z]+)//g')
+        if echo "$text" | grep -qE $2 -- "$3"; then echo "  $at  $1"; fi
+      done
+}
+
+found=$(
+  [ -z "$private_file" ] || echo "$private_file" | sed 's/$/  private file/; s/^/  /'
+  report 'private name' -iw "$pattern"
+  report 'email address' '' '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+  report 'UUID' '' '[0-9a-f]{8}-[0-9a-f]{4}-'
+  report 'long number' '' '(^|[^0-9A-Za-z])[0-9]{9,}([^0-9A-Za-z]|$)'
+  report 'VAT number or IBAN' '' 'FR[0-9]{2} ?[0-9]{4}'
+)
+if [ -n "$found" ]; then
+  echo "pre-commit: private data in the staged lines. Commit refused." >&2
+  echo "$found" >&2
+  exit 1
+fi

@@ -24,6 +24,17 @@ git diff --cached | grep -inE \
   'FR[0-9]{2} ?[0-9]{4}|[0-9a-f]{8}-[0-9a-f]{4}-|[A-Za-z0-9._%+-]+@|\b[0-9]{9,}\b'
 ```
 
+Le hook `.githooks/pre-commit` fait cet audit à chaque commit, et cherche aussi les noms listés dans
+`forbidden-names.local.md` (non suivi, à copier à la main sur chaque machine). Il refuse le commit si
+cette liste manque. Sur un nouveau clone : `git config core.hooksPath .githooks`. Ajoute à la liste
+chaque nouveau client ou projet.
+
+## Skills tiers : repo privé
+
+Les skills dont les droits de diffusion ne sont pas établis (`emil-*`, `design`, `ui-polish`,
+`animate` et la famille animation) sont ignorés ici. Ils vont dans un second dépôt, privé, qui partage le même dossier :
+`bin/private-git` s'utilise comme `git`, et `bin/private-git add-all` indexe ces skills.
+
 ## Où vont les données spécifiques
 
 Dans `<skill>/reference.local.md`, ignoré par le motif `*.local.md` du `.gitignore`.
@@ -53,7 +64,20 @@ Un skill peut embarquer des scripts dans `<skill>/scripts/`. Ils doivent :
 - être testés avant d'être commités, y compris un second passage pour vérifier
   l'idempotence.
 
+## Tests
+
+- `.githooks/test.sh` : le hook.
+- `node --test apply-reviews/tests/*.test.mjs` : `pr-signals.sh` et `pr-watch.sh`, avec un faux `gh`.
+- `node monitor-apply-reviews/evals/run.mjs [dossier]` : les décisions du skill sur six situations de
+  PR. Lance six agents, donc consomme du quota. À lancer après toute modification de
+  `monitor-apply-reviews` ou de `reviewer-availability.md`. Quand le skill se trompe sur une vraie PR,
+  ajoute le cas, anonymisé, dans `cases.mjs`.
+
 ## Ajouter ou modifier un skill
+
+Un rôle, un point d'entrée : si un skill répond déjà à la demande, ajoute un fichier de référence
+qu'il ouvre au besoin. Pour un serveur MCP qui change souvent, décris l'action plutôt que le nom de
+l'outil (modèle : `wn/linear.md`).
 
 Mets à jour le tableau du `Sommaire` dans `README.md`. Les commentaires de code suivent
 les règles du `CLAUDE.md` global : nécessaires seulement, et en anglais technique

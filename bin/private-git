@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Run git on the private repository that shares this directory.
+#   bin/private-git add-all    stage the third-party skills
+#   bin/private-git <args>     any git command
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+dir=${PRIVATE_GIT_DIR:-$HOME/.claude/skills-private.git}
+[ -d "$dir" ] || git init -q --bare "$dir"
+cd "$root"
+run() { git --git-dir="$dir" --work-tree="$root" -c status.showUntrackedFiles=no "$@"; }
+
+if [ "${1:-}" != add-all ]; then run "$@"; exit; fi
+# -f is necessary because the public .gitignore excludes these directories. git ignores the
+# exclude pathspecs with -f, so find removes the local files from the list.
+sed -n '/^# Third-party skills/,$p' .gitignore | grep '/$' | while read -r pattern; do
+  for d in $pattern; do
+    [ ! -d "$d" ] || find "$d" -type f ! -name '*.local.md' ! -name .DS_Store -print0
+  done
+done | run add -f --pathspec-from-file=- --pathspec-file-nul
+run add -u

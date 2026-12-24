@@ -2,3 +2,24 @@
 
 # Local, entity-specific reference files kept out of the public repo.
 *.local.md
+
+# Copied by claude.ai and by Claude Code.
+synced/
+.trash/
+
+# Third-party skills, kept in the private repository. See bin/private-git.
+animate/
+animation-*/
+css-animations/
+design/
+debug-animation/
+emil-*/
+find-animation-opportunities/
+gesture-ui/
+improve-animations/
+motion-*/
+pick-ui-library/
+prototype/
+review-animations/
+scroll-animations/
+ui-polish/
