@@ -73,7 +73,7 @@ checks=$(
   gh api --paginate --slurp "repos/$REPO/commits/$head/check-runs?per_page=100" \
     | jq -r --arg r "$refused" '($r | split("\n")) as $refused | [.[].check_runs[]] | .[]
       | "check \(.name | gsub(" "; "_")) \(.status) \(.conclusion // "none")"
-        + (if [.name] | inside($refused) then " quota" else "" end)'
+        + (if .name as $n | any($refused[]; . == $n) then " quota" else "" end)'
   gh api "repos/$REPO/commits/$head/status" | signals '
     .statuses[]
     | "check \(.context | gsub(" "; "_")) \(if .state == "pending" then "in_progress" else "completed" end) \(.state)"

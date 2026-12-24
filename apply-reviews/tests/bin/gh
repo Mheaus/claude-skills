@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Answer the `gh api` calls of pr-signals.sh from the JSON files of $FIXTURE.
+set -euo pipefail
+url=''
+for a in "$@"; do case "$a" in repos/*) url=$a ;; esac; done
+case "$url" in
+  */pulls/*/reviews) jq -c '[.reviews // []]' "$FIXTURE" ;;
+  */pulls/*/comments) jq -c '[.comments // []]' "$FIXTURE" ;;
+  */issues/*/comments) jq -c '[.conversation // []]' "$FIXTURE" ;;
+  */check-runs*) jq -c '[{check_runs: (.check_runs // [])}]' "$FIXTURE" ;;
+  */status) jq -c '{statuses: (.statuses // [])}' "$FIXTURE" ;;
+  */pulls/*) jq -r '.head' "$FIXTURE" ;;
+  *) echo "unexpected gh call: $*" >&2; exit 1 ;;
+esac
