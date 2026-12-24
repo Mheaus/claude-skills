@@ -52,7 +52,7 @@ Give the user a running summary: a table of what was attached (month, transactio
 Be honest that a strict "0 missing" is usually unreachable from Drive files alone.
 
 ## Naming convention (optional rename step)
-Rename attached originals to `YYYY-MM-DD_Fournisseur_MontantEUR.ext` (date = transaction date; `Fournisseur` = counterparty slug, ASCII, no spaces). Special cases: URSSAF appel → `2026_URSSAF_appel-cotisations.pdf`; platform pairs → `..._facture-client.pdf` / `..._commission.pdf`. Always **dry-run first** (print old→new, check for collisions), then `mv` in place, logging old↔new to a TSV so it's reversible. Renaming a Drive original does NOT affect the already-uploaded Qonto copy.
+Rename attached originals to `YYYY-MM-DD_Fournisseur_MontantEUR.ext` (date = transaction date; `Fournisseur` = counterparty slug, ASCII, no spaces). Special cases: URSSAF appel → `2026_URSSAF_appel-cotisations.pdf`; freelance platform pairs → `..._facture-client.pdf` / `..._commission.pdf`. Always **dry-run first** (print old→new, check for collisions), then `mv` in place, logging old↔new to a TSV so it's reversible. Renaming a Drive original does NOT affect the already-uploaded Qonto copy.
 
 ## Gotchas
 - `list_transactions` output overflows context → always `jq` the saved file.
