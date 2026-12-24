@@ -126,6 +126,11 @@ rules for a reviewer that is out of quota, and the rules for comments from peopl
    - **A premise you are about to skip a finding on** — check it against the running system, not
      only the source: a schema constraint against the live database, a runtime value by executing
      the path. A finding worth skipping often sits next to a real defect it named wrongly.
+   - **A fix you are about to reject with the finding** — judge the proposed fix apart from the
+     scenario that argues for it. A wrong scenario does not make the fix wrong: if the fix makes
+     the code more correct, apply it and say that the scenario was wrong. Reject only a fix that
+     would be wrong or that would change nothing, and say which one in the reply. A reject
+     based on the scenario alone costs a round when the fix was right.
    - **A fact your reply states** (« the client is not in this repository », « nothing calls
      this », « this cannot be proved here ») — search before you post it: `git grep` the callers and
      consumers on `main` and on the heads of the open pull requests. Put the search and its result

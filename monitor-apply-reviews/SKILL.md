@@ -36,6 +36,9 @@ The loop ends when **all seven** hold. Check all seven — most of them are sile
    fix, or after a reply that the facts settle. If the thread needs the user, it is a blocker:
    report it as one (§7), never as green.
 
+A repository can add a condition in `reference.local.md` (a reviewer score, for example). It counts
+like the seven.
+
 `gh pr checks` alone answers only the first. A pull request whose checks are all green and whose
 review still says `CHANGES_REQUESTED` cannot be merged, and nothing in the checks says so.
 
@@ -98,6 +101,12 @@ When a finding claims a constraint or a behaviour, check it against the running 
 against the source: a schema constraint against the live database, a runtime value by executing the
 path. A finding worth skipping frequently points at a real defect next to the one it names — this
 is the single highest-value habit in this skill.
+
+**Before a reject, judge the fix apart from the scenario.** A finding has two parts: the scenario
+that argues for it, and the fix it asks for. A wrong scenario does not make the fix wrong. If the
+fix makes the code more correct, apply it, and say in the reply that the scenario was wrong. Reject
+only a fix that would be wrong or that would change nothing, and say which. A reject based
+on the scenario alone costs a round when the fix was right.
 
 **A reply that states a fact cites the search that proves it.** « The client is not in this
 repository », « nothing calls this route », « this cannot be proved here » are facts, not reasons.
@@ -206,6 +215,8 @@ Ask, for every fix:
 | a function signature | every caller, the doc comment above it, and the examples in the module header |
 | one column of a write | the constraints that write can now violate, and what a conflict answers |
 | one member of a repeated pattern | the rest of the pattern, by grep — and say how many there are |
+| a state transition that several writers now share | which writer owns its side effect (a settlement, a notification, a counter): the others must not consume it first |
+| a partial write followed by a full write to the same system | whether the full write sends back a value read before the partial one, and undoes it |
 
 Two more that are not about symmetry:
 
