@@ -58,10 +58,41 @@ If there are no commits ahead of `upstream/production`, tell the user and stop �
 
   The first release of the day never carries an index; the second is ` - 2`, the third ` - 3`, and so on. If the user passed an explicit index as an argument, use it verbatim and skip the count.
 
-- **Commits section**: list every commit from step 2 as a bullet: `- <subject> (#<PR number if present>)`
+- **Commits section**: list every commit from step 2 as a bullet: `- <subject> (#<PR number if present>)`,
+  **except** the version-bump commits whose subject carries a CI-skip keyword (typically
+  `chore(release): vX.Y.Z [skip ci]`). Leave them out entirely — they change nothing a reviewer
+  needs to test.
+
+- **Changesets** — when the repo has `.changeset/config.json`:
+  - Put a `## Notes` section before the commits: the summary of every changeset that `main` adds
+    since `upstream/production`, as written, one bullet each (a summary that is already a list
+    stays as is). Skip `README.md` and the empty changesets (no package in the frontmatter, or no
+    text after it):
+    ```bash
+    git diff --name-only --diff-filter=A upstream/production..main -- '.changeset/*.md' \
+      | grep -v '/README.md$'
+    ```
+    Then read each file with `git show main:<path>` and keep the text after the second `---`.
+  - In the commits section, drop the trailing `(#N)` of a subject: in `origin` that number names
+    a pull request of `origin`, and in `<upstream-repo>` GitHub links it to another one.
+  - If `main` deleted changesets since `upstream/production` (a `pnpm release:notes` ran), the
+    notes are in the new changelog entry that the same commit adds: link that file instead.
+
+  **Never write a CI-skip keyword anywhere in the title or body** — `[skip ci]`, `[ci skip]`,
+  `[no ci]`, `[skip actions]`, `[actions skip]`, in any case. GitHub copies the PR body into the
+  squash commit on `production`, and a deploy platform that honours these keywords (Dokploy does,
+  on the whole push) then skips the release without a trace: no deployment, no log.
 - **Test plan**: derive 3–5 checklist items from the commit subjects (focus on `feat` and `fix` entries; skip `chore`/`refactor`/`ci` unless they have user-visible impact)
 
 ### 4. Open the PR
+
+Before creating it, check the title and body you are about to send. If either matches, remove the
+keyword and check again — never open the PR with it:
+
+```bash
+printf '%s\n%s' "$TITLE" "$BODY" \
+  | grep -inE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]' && echo "CI-skip keyword found: fix it"
+```
 
 ```bash
 gh pr create \
@@ -91,6 +122,7 @@ Print the PR URL. Done.
 
 ## Important
 
+- No CI-skip keyword (`[skip ci]` and its variants) in the release PR title or body — see step 3. It makes the release merge skip deployment.
 - Always target `<upstream-repo>` as resolved in step 0 — never push or open PRs on other repos in this step.
 - Never force-push to upstream.
 - If the upstream repo has no `production` branch, stop and ask the user for the release branch instead of picking one.

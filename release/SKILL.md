@@ -1,6 +1,6 @@
 ---
 name: release
-description: Open a dated release PR from main → production on the repo itself. For repos with no upstream remote — if an upstream remote exists, use release-upstream instead.
+description: Open a dated release PR from main → production on the repo itself. For repos with no upstream remote — if an upstream remote exists, use release-upstream instead. A repo that releases by tag and GitHub release (no production branch) follows its own release page instead.
 ---
 
 Open a release PR from `main` → `production` **within the same repo**.
@@ -19,6 +19,30 @@ git remote -v
 - If there is no `origin` remote, stop and list the remotes that do exist — do not guess which one to release on.
 
 Extract `owner/repo` from the `origin` URL (handles both `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git`). Call it `<repo>` below.
+
+### 0b. A repo that releases by tag
+
+Some repos have no `production` branch: a version is a tag and a published GitHub release, and
+the release starts the workflows that publish (stores, registries, images). Check before step 1:
+
+```bash
+git ls-remote --heads origin production
+grep -lE 'release:|types: \[published\]' .github/workflows/*.yml 2>/dev/null
+```
+
+If `production` does not exist and a workflow starts on `release: published`, this repo releases by
+tag. **Do not open a dated PR.** Read the repo's own release page and follow it: find it from the
+`CLAUDE.md` of the repo, or with `grep -rli 'publish a version\|release a version' docs/`. It says
+how the version is bumped, what to check, and who approves what. If the repo has no such page, stop
+and ask the user how a version is published.
+
+Whatever the page says:
+
+- The version bump is a PR. The user merges it.
+- The tag is annotated and names the **merge commit** of that PR, not a local commit.
+- Publish the GitHub release of the tag (`gh release create <tag> --verify-tag --generate-notes`):
+  a pushed tag alone often starts nothing.
+- An environment that waits for an approval is approved by the user, never by you.
 
 ### 1. Sync main
 
@@ -62,10 +86,26 @@ If there are no commits ahead of `origin/production`, tell the user and stop —
 
   The first release of the day never carries an index; the second is ` - 2`, the third ` - 3`, and so on. If the user passed an explicit index as an argument, use it verbatim and skip the count.
 
-- **Commits section**: list every commit from step 2 as a bullet: `- <subject> (#<PR number if present>)`
+- **Commits section**: list every commit from step 2 as a bullet: `- <subject> (#<PR number if present>)`,
+  **except** the version-bump commits whose subject carries a CI-skip keyword (typically
+  `chore(release): vX.Y.Z [skip ci]`). Leave them out entirely — they change nothing a reviewer
+  needs to test.
+
+  **Never write a CI-skip keyword anywhere in the title or body** — `[skip ci]`, `[ci skip]`,
+  `[no ci]`, `[skip actions]`, `[actions skip]`, in any case. GitHub copies the PR body into the
+  squash commit on `production`, and a deploy platform that honours these keywords (Dokploy does,
+  on the whole push) then skips the release without a trace: no deployment, no log.
 - **Test plan**: derive 3–5 checklist items from the commit subjects (focus on `feat` and `fix` entries; skip `chore`/`refactor`/`ci` unless they have user-visible impact)
 
 ### 4. Open the PR
+
+Before creating it, check the title and body you are about to send. If either matches, remove the
+keyword and check again — never open the PR with it:
+
+```bash
+printf '%s\n%s' "$TITLE" "$BODY" \
+  | grep -inE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]' && echo "CI-skip keyword found: fix it"
+```
 
 ```bash
 gh pr create \
@@ -95,6 +135,7 @@ Print the PR URL. Done.
 
 ## Important
 
+- No CI-skip keyword (`[skip ci]` and its variants) in the release PR title or body — see step 3. It makes the release merge skip deployment.
 - Always target `<repo>` as resolved in step 0 — never open PRs on another repo in this step.
 - Never force-push.
 - If the repo has an `upstream` remote, this is the wrong skill — see step 0.
