@@ -1,6 +1,6 @@
 ---
 name: ui-smells
-description: "Audit a screen for LLM UI smells — unmotivated flourish that only shows that the author knew how to make it — and cut them. Covers monospace eyebrows, context leakage in copy (the stack, the prompt or the database shown to the user), pulsing badges and fake telemetry, the indigo/aurora palette, card inception and fingernail tabs, emoji decoration, performative marketing copy, and the second-order \"tasteful AI\" look (cream paper, editorial serif, terracotta). Use after you generate or change any UI, before a UI PR, or when asked to review a screen for slop. Triggers on: UI smells, LLM smells, slop audit, unmotivated, eyebrow, kicker, overline, monospace label, `// 01 —`, LIVE badge, pulsing dot, ACTIVE, VERIFIED, SYSTEM READY, \"processed locally\", \"built with\", supercharge, unleash, elevate, seamless, empower, card in card, emoji headings, Fraunces, cream background, terracotta."
+description: "Audit a screen for LLM UI smells — unmotivated flourish that only shows that the author knew how to make it — and cut them. Covers monospace eyebrows, context leakage in copy (the stack, the prompt or the database shown to the user), pulsing badges and fake telemetry, the indigo/aurora palette, card inception and fingernail tabs, emoji decoration, performative marketing copy, and the second-order \"tasteful AI\" look (cream paper, editorial serif, terracotta). Use after you generate or change any UI, before a UI PR, or when asked to review a screen for slop. Triggers on: UI smells, LLM smells, slop audit, unmotivated, eyebrow, kicker, overline, monospace label, `// 01 —`, LIVE badge, pulsing dot, ACTIVE, VERIFIED, SYSTEM READY, \"processed locally\", \"built with\", supercharge, unleash, elevate, seamless, empower, card in card, emoji headings, Fraunces, cream background, terracotta, AI slop, unslop, vibe coded, generic, template look, glassmorphism, gradient text, bento grid, \"looks AI-generated\", \"give it personality\"."
 argument-hint: [paths or URL]
 ---
 
@@ -14,7 +14,8 @@ each one: *does this tell the user what the tool does, where they are, or what t
 If the answer is no, the element is unmotivated. Cut it.
 
 This skill is an audit with a fixed list. For the second half — putting a point of view back
-into a screen that is now clean but generic — continue with `emil-unslop-design`. For copy
+into a screen that is now clean but generic — read
+[`../emil-unslop-design/SKILL.md`](../emil-unslop-design/SKILL.md) if that file exists, and continue with it. For copy
 alone, `emil-unslop-writing` goes deeper.
 
 ## Why models emit these smells
