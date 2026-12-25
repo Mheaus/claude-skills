@@ -37,6 +37,7 @@ git diff --cached | grep -inE \
 ### Design & UI
 | Skill | Description |
 |-------|-------------|
+| [`unslop-ui`](unslop-ui/) | Point d'entrée contre le slop : fait passer un écran de générique à signifiant. Ancre l'écran dans son contexte, coupe (`ui-smells`), pèse chaque action (alléger partout, ajouter une friction motivée là où l'enjeu le mérite), prend un parti propre au produit, puis finit avec les skills de design spécialisés. Mode `audit` sans modification. |
 | [`ui-smells`](ui-smells/) | Audite un écran contre huit « smells » d'UI générée par LLM (eyebrows monospace, fuite de contexte dans le texte, badges qui clignotent, violet/aurora, cartes imbriquées, emojis, copy marketing, faux bon goût crème/serif) et coupe tout ce qui n'est pas motivé. Corrige avec les composants HeroUI et des images placeholder générées par fal. |
 
 ### PR & revue
