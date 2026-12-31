@@ -45,7 +45,7 @@ git diff --cached | grep -inE \
 |-------|-------------|
 | [`pr`](pr/) | Create a new branch from the current changes and open a pull request. |
 | [`autopr`](autopr/) | Crée la branche et la PR sur l'org sakuga-software, attend tous les relecteurs (y compris les tardifs), distingue un refus pour quota d'une revue, répond aux bots et aux personnes, valide l'UI avec `/tfp` ou `/tf` (obligatoire après un changement d'UI significatif), puis notifie sous macOS. |
-| [`apply-reviews`](apply-reviews/) | Lit les commentaires de **tous** les bots et des personnes sur la PR courante, applique ce qui est cohérent, anticipe le round suivant, commit, push et répond à chaque commentaire. Porte la règle partagée sur les quotas des relecteurs (`reviewer-availability.md`) et les scripts `pr-signals.sh` / `pr-watch.sh`. |
+| [`apply-reviews`](apply-reviews/) | Lit les commentaires de **tous** les bots et des personnes sur la PR courante, applique ce qui est cohérent, anticipe le round suivant, commit, push et répond à chaque commentaire. Porte la règle partagée sur les quotas des relecteurs (`reviewer-availability.md`), la lecture des artefacts de PR et les scripts `pr-signals.sh` / `pr-watch.sh`. |
 | [`ar`](apply-reviews/) | Raccourci → `apply-reviews`. |
 | [`monitor-apply-reviews`](monitor-apply-reviews/) | Mène une PR jusqu'au vert : surveille chaque round de revue, chaque commentaire d'une personne et chaque check, applique les constats, corrige les checks rouges, relance un relecteur muet sans relancer un relecteur à court de quota (une fois, au moins une minute après l'heure de retour annoncée), et lève le `CHANGES_REQUESTED` resté en place. |
 | [`mar`](monitor-apply-reviews/) | Raccourci → `monitor-apply-reviews`. |
@@ -59,7 +59,7 @@ git diff --cached | grep -inE \
 ### Tests
 | Skill | Description |
 |-------|-------------|
-| [`test-feature`](test-feature/) | Teste le changement par sa vraie interface (page, CLI, API, app) : démarre et arrête l'environnement de dev (`scripts/devenv.sh`), enregistre la preuve, la publie sur MinIO avec un lien sur la PR ou Linear (`scripts/publish.sh`). |
+| [`test-feature`](test-feature/) | Teste le changement par sa vraie interface (page, CLI, API, app) : démarre et arrête l'environnement de dev (`scripts/devenv.sh`), enregistre la preuve, la publie dans l'onglet Artifacts de la PR avec un commentaire qui y renvoie, ou en commentaire seul si les artefacts sont indisponibles (`scripts/publish.sh`, `artifacts.md`). |
 | [`tf`](tf/) | Raccourci → `test-feature`, pilote Claude in Chrome. |
 | [`tfp`](tfp/) | Raccourci → `test-feature`, pilotes par défaut (Playwright pour une page). |
 

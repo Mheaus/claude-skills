@@ -9,6 +9,7 @@ case "$url" in
   */issues/*/comments) jq -c '[.conversation // []]' "$FIXTURE" ;;
   */check-runs*) jq -c '[{check_runs: (.check_runs // [])}]' "$FIXTURE" ;;
   */status) jq -c '{statuses: (.statuses // [])}' "$FIXTURE" ;;
+  */pulls/*/artifacts*) jq -ce 'if .artifacts == "off" then empty else [.artifacts // []] end' "$FIXTURE" ;;
   */pulls/*) jq -r '.head' "$FIXTURE" ;;
   *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac

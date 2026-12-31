@@ -89,6 +89,29 @@ test('no check is different from settled checks', () => {
   assert.equal(signals({ check_runs: [run('Test', 'success')] }).at(-1), 'checks settled');
 });
 
+const artifact = (login, body, more = {}) => ({
+  number: 3, name: 'Report', creator: { login }, body, commit_oid: null, updated_at: AT, ...more,
+});
+
+test('an artifact of a reviewer is a signal, the evidence of the agent is not', () => {
+  const out = signals({
+    artifacts: [
+      artifact('Copilot', 'Two open issues.'),
+      artifact('someone', 'Plan.', { number: 4, commit_oid: OLD }),
+      artifact('someone', 'Passed. <!-- claude-reply -->', { number: 5 }),
+    ],
+  });
+  assert.ok(out.includes(`artifact 3 Copilot none ${AT} bot`));
+  assert.ok(out.includes(`artifact 4 someone bbbbbbbb ${AT} human`));
+  assert.ok(!out.some((l) => l.startsWith('artifact 5')));
+});
+
+test('the other signals stay when the artifacts API refuses', () => {
+  const out = signals({ artifacts: 'off', check_runs: [run('Test', 'success')] });
+  assert.ok(out.includes('artifacts unavailable'));
+  assert.equal(out.at(-1), 'checks settled');
+});
+
 const watch = (path, extra) => {
   const child = spawn(join(here, '../scripts/pr-watch.sh'), {
     env: env(path, { INTERVAL: '1', QUIET: '2', ...extra }),
@@ -108,5 +131,19 @@ test('the watch waits for the expected CI check, then stops on quiet', { timeout
   fixture({ check_runs: [run('Test', 'failure')] }, path);
   await w.closed;
   assert.match(w.state.out, /^check Test completed failure$/m);
+  assert.match(w.state.out, /settled checks, stop/);
+});
+
+test('an artifact is not new again after a failure of the API', { timeout: 40_000 }, async () => {
+  const checks = { check_runs: [run('Test', 'success')] };
+  const known = { ...checks, artifacts: [artifact('Copilot', 'Two open issues.')] };
+  const path = fixture(known);
+  const w = watch(path, { QUIET: '8' });
+  await sleep(3000);
+  fixture({ ...checks, artifacts: 'off' }, path);
+  await sleep(3000);
+  fixture(known, path);
+  await w.closed;
+  assert.doesNotMatch(w.state.out, /^artifact/m);
   assert.match(w.state.out, /settled checks, stop/);
 });

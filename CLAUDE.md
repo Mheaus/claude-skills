@@ -68,8 +68,9 @@ Un skill peut embarquer des scripts dans `<skill>/scripts/`. Ils doivent :
 
 - `.githooks/test.sh` : le hook.
 - `node --test apply-reviews/tests/*.test.mjs` : `pr-signals.sh` et `pr-watch.sh`, avec un faux `gh`.
-- `node monitor-apply-reviews/evals/run.mjs [dossier]` : les décisions du skill sur six situations de
-  PR. Lance six agents, donc consomme du quota. À lancer après toute modification de
+- `node --test test-feature/tests/*.test.mjs` : `publish.sh`, avec de faux `gh`, `aws`, `curl` et `security`.
+- `node monitor-apply-reviews/evals/run.mjs [dossier]` : les décisions du skill sur huit situations de
+  PR. Lance huit agents, donc consomme du quota. À lancer après toute modification de
   `monitor-apply-reviews` ou de `reviewer-availability.md`. Quand le skill se trompe sur une vraie PR,
   ajoute le cas, anonymisé, dans `cases.mjs`.
 

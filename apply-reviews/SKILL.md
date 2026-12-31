@@ -186,12 +186,16 @@ rules for a reviewer that is out of quota, and the rules for comments from peopl
    - Two rounds is the norm. Before starting a third, stop and tell the user: a reviewer that finds
      something new on every pass is saying something about the change, not filling a queue.
 
+   - Read each `artifact` line of the watch too: a review bot can put its summary in the Artifacts
+     tab of the PR (see `reviewer-availability.md`).
+
 9. **Look at it — mandatory when the fixes changed the UI significantly**:
    - **A significant UI change** is a change to what a person sees or does: a component, a layout, a
      copy that changes the meaning, a new state (empty, error, loading), a form, a modal, a
      navigation. A class rename with no visible effect is not significant.
    - If the fixes made such a change, **run `/tfp`** (or `/tf` if the Playwright harness cannot
-     reach the page) and post the recording to the PR. This is not optional, and a green check does
+     reach the page) after the push, and post the recording to the PR. If a recording of the same
+     feature exists, keep its title: it becomes a new version. This is not optional, and a green check does
      not replace it. Drive it through the real UI, and include the awkward state the comment was
      about.
    - If the fixes were server-side, internal, or only cosmetic in the code, say so in the report
@@ -209,7 +213,8 @@ rules for a reviewer that is out of quota, and the rules for comments from peopl
     - Name each reviewer that refused because of a quota, with its return time or "no return time".
       Never write "no findings" for a refusal.
     - List the comments of people and what you did with each
-    - Include the commit SHA, the PR URL, and the recording from step 9 (or why there is none)
+    - Include the commit SHA, the PR URL, and the evidence from step 9, artifact or comment
+      (or why there is none)
 
 ## Important
 

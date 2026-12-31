@@ -80,6 +80,8 @@ Repeat until green, or until a stop condition in §6 fires.
   section in its body — real findings with file and line, posted as no thread at all. A thread scan
   reports « nothing open » while three defects sit there. Read the body of every review on the
   current head, approvals included, before calling a round quiet;
+- **artifacts of the PR** — an `artifact` line is a document that a reviewer or a workflow put in the
+  Artifacts tab. Read it like a review body: see `reviewer-availability.md`;
 - **failing checks** — read the failing job's log, not just its name;
 - **threaded replies from a reviewer** — a bot that answers your reply may confirm, or may ask for
   one more thing. That is part of the round, not noise.
@@ -161,7 +163,7 @@ QUIET=1200 EXPECT='<a real CI check>' PR=<n> REPO=<owner>/<repo> ~/.claude/skill
 ```
 
 The watch prints each new signal: a review, a line comment or a reply, a conversation comment (a
-person's or a bot's, an edit included), a quota notice, a check that changes state. Watching all of
+person's or a bot's, an edit included), a PR artifact, a quota notice, a check that changes state. Watching all of
 them together is the point: a push triggers reviews and checks, a person can write at any time, and
 a red check is as much a reason to stay as a new comment.
 
@@ -280,6 +282,13 @@ Use `/tf` if the Playwright harness cannot reach the page. Post the recording to
 round's change and the state the finding was about, through the real UI. A green check does not
 replace it.
 
+**Evidence has a commit.** The `/tfp` artifact names the commit that it tested, and a later push can
+make it old. Before you call the PR green, compare that commit with the head
+(`gh api "repos/<owner>/<repo>/pulls/<n>/artifacts?commit_oid=all" --jq '.[] | [.name, .commit_oid] | @tsv'`).
+If a commit after it changed what a person sees, run `/tfp` again with the same title. If not, keep
+it, and name its commit in the report. With no artifact (`ARTIFACT none`), use the time of the
+recording comment.
+
 If the rounds touched no UI, or only code with no visible effect, say so in the report with the
 reason.
 
@@ -293,7 +302,7 @@ reason.
 - How many rounds, and what ended each one.
 - Which reviewers answered, which were asked twice, which never came, and which refused for quota
   (with the return time, or "no return time"). A refusal is never "no findings".
-- The recording of §6b, or why there is none.
+- The evidence of §6b (artifact or comment) with the commit it tested, or why there is none.
 - The final state of all seven green conditions — and for any that is not met, what it needs from
   the user.
 - Anything anticipation caught that no reviewer raised. This is the part worth reading.

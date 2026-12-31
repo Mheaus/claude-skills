@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Stand in for gh, aws, curl and security. Each call goes to $LOG. $ARTIFACTS sets the answer of
+# the artifacts API: created, updated, or an HTTP error. An App token cannot upload to GitHub, nor
+# can anyone if $UPLOAD is refused.
+set -euo pipefail
+cmd=$(basename "$0")
+echo "$cmd $*" >>"$LOG"
+case "$cmd" in
+  security) echo secret; exit ;;
+  curl) printf 200; exit ;;
+  aws) exit ;;
+esac
+case "$*" in
+  '--version') echo 'gh version 2.105.0 (2026-11-17)' ;;
+  *'-X PUT'*artifacts*)
+    cat >"$LOG.artifact"
+    case "$ARTIFACTS" in
+      created) printf 'HTTP/2.0 201 Created\r\nX: y\r\n\r\n{"number":7}' ;;
+      updated) printf 'HTTP/2.0 200 OK\r\nX: y\r\n\r\n{"number":7}' ;;
+      *) echo "gh: $ARTIFACTS" >&2; exit 1 ;;
+    esac ;;
+  *'-X PATCH'*) echo 'https://github.com/owner/repo/pull/1#issuecomment-5' ;;
+  *pulls/1/commits*) echo "$PR_COMMIT" ;;
+  *issues/1/comments*) echo '[{"id":5,"body":"[x](https://github.com/owner/repo/pull/1/artifacts/7) <!-- claude-reply -->"}]' ;;
+  *uploads.github.com*)
+    [ "${UPLOAD:-}" != refused ] && [ -z "${GH_TOKEN:-}" ] && [ "${SAKUGA_AGENT_OFF:-}" = 1 ] || { echo '{"message":"Not Found"}'; exit 1; }
+    echo 'https://github.com/user-attachments/assets/one' ;;
+  'api repos/owner/repo --jq .id') echo 42 ;;
+  'pr comment'*)
+    while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "$LOG.comment"; shift; done
+    echo 'https://github.com/owner/repo/pull/1#issuecomment-9' ;;
+  *) echo "unexpected gh call: $*" >&2; exit 1 ;;
+esac

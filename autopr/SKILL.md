@@ -98,7 +98,7 @@ gh api repos/<owner>/<repo>/pulls/<n>/comments \
 
 Also read the comments tagged `human` in the step 6 output — line comments and conversation comments of people. They come before the bot findings: answer a question, treat a request as a finding, follow an instruction such as "do not merge" at once, and ask the user when a comment needs a decision.
 
-Also read the **review bodies** (step 6 output) and `gh pr checks <n>`: a review bot may post its finding in the body rather than on a line, and it may publish a **check of its own** that fails. A failing review check with no line comment still means there is something to answer.
+Also read the **review bodies** (step 6 output) and `gh pr checks <n>`: a review bot may post its finding in the body rather than on a line, and it may publish a **check of its own** that fails. A failing review check with no line comment still means there is something to answer. An `artifact` line in the signals is a document in the Artifacts tab of the PR: a review bot can put its summary there, so read it too.
 
 If nothing actionable turns up anywhere, say so and go on to **10b** — a quiet first review is not a finished review, and the visual check in 10c is owed either way.
 
@@ -154,9 +154,9 @@ Two rounds of this is the norm. If a third would start, stop and tell the user i
 
 A green check says the code does what the tests say. It does not say the thing looks right, and the tests are written by whoever also wrote the bug.
 
-**If the change has a visual surface, validate it with `/tfp`** (or `/tf` if the Playwright harness cannot reach the page) and post the recording to the PR. **This is mandatory** when the PR, or a review round, changed what a person sees or does: a component, a layout, a copy that changes the meaning, a new state, a form, a modal, a navigation. A review round that changes the UI after the first recording needs a new recording of that change. A visual surface means: this repo can serve a page that exercises the change — a dev server, a playground, a demo route, a component the app already renders. UI, overlays, layout, styling, anything a person would *look* at.
+**If the change has a visual surface, validate it with `/tfp`** (or `/tf` if the Playwright harness cannot reach the page) and post the recording to the PR. **This is mandatory** when the PR, or a review round, changed what a person sees or does: a component, a layout, a copy that changes the meaning, a new state, a form, a modal, a navigation. A review round that changes the UI after the first recording needs a new recording of that change, with the same title: it becomes a new version of the artifact, on the new commit. A visual surface means: this repo can serve a page that exercises the change — a dev server, a playground, a demo route, a component the app already renders. UI, overlays, layout, styling, anything a person would *look* at.
 
-- Run `/tfp`, which drives Playwright's own Chromium, records the run, uploads it and comments on the PR. Follow that skill; do not reimplement it here.
+- Run `/tfp`, which drives Playwright's own Chromium, records the run, publishes it as an artifact of the PR and links it in a comment (the comment alone if artifacts are not available). Follow that skill; do not reimplement it here.
 - Drive the change **through its real UI**, not through injected JavaScript — a click on the button, not a call to the function behind it. Otherwise it validates the harness rather than the feature.
 - Include the awkward states, not just the happy path: the empty case, the error, the thing that degrades.
 
@@ -175,7 +175,7 @@ The `sound name "Glass"` in the notification already plays a sound, but `afplay`
 - Say how many review rounds there were, and whether the watch in 10b ended quiet or hit its cap — "no second reviewer showed up" and "I stopped waiting" are different facts.
 - Name each reviewer that refused for quota, with its return time or "no return time". A refusal is never "no findings".
 - List the comments of people and what you did with each.
-- Include the PR URL, the final commit SHA, and the recording from 10c — or the one-line reason there is none.
+- Include the PR URL, the final commit SHA, and the evidence from 10c, artifact or comment — or the one-line reason there is none.
 
 ## Important
 

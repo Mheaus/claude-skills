@@ -12,12 +12,17 @@
 #   review <login> <state> <commit8> <submitted_at> <human|bot> [quota]
 #   comment <id> <login> <updated_at> <human|bot> [reply]
 #   conversation <id> <login> <updated_at> <human|bot> [quota] [until=<iso>]
+#   artifact <number> <login> <commit8|none> <updated_at> <human|bot>
+#   artifacts unavailable
 #   check <name> <status> <conclusion> [quota]
 #   checks none|pending=<n>|settled
 #
 # A reply in a thread makes GitHub add an empty COMMENTED review; the script skips it for people.
 # A check run has no description. The script tags it `quota` only if its name is the login of a
 # reviewer that refused for quota on the head commit.
+#
+# An artifact is a document in the Artifacts tab of the PR (a GitHub preview). A review bot can put its
+# summary there. If the API refuses, the script prints `artifacts unavailable` and goes on.
 #
 # Bodies that contain the marker <!-- claude-reply --> are replies of the agent. The script
 # skips them, because the agent and the user can post with the same login.
@@ -68,6 +73,15 @@ all "repos/$REPO/issues/$PR/comments" | signals "$PRELUDE"'
               + ($d.n | tonumber) * (if ($d.u | ascii_downcase) == "hour" then 3600 else 60 end)
               | todateiso8601) else "" end)
        else "" end)'
+
+if artifacts=$(all "repos/$REPO/pulls/$PR/artifacts?commit_oid=all&per_page=100" 2>/dev/null); then
+  echo "$artifacts" | signals "$PRELUDE"'
+    .user = (.creator // {login: "ghost"})
+    | select(mine | not)
+    | "artifact \(.number) \(.user.login) \((.commit_oid // "none")[0:8]) \(.updated_at) \(kind)"'
+else
+  echo "artifacts unavailable"
+fi
 
 checks=$(
   gh api --paginate --slurp "repos/$REPO/commits/$head/check-runs?per_page=100" \

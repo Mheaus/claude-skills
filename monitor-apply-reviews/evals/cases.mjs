@@ -45,4 +45,18 @@ export const cases = [
     facts: 'alpha raised one P1: "Should a refund reopen the order?" You did every check: both behaviours are possible in the code and no document settles it. You replied with that result. The thread is unresolved. No UI change.',
     expect: { green: false, ask_again: [], fix_check: [], ask_user: true },
   },
+  {
+    name: 'artifacts API not available',
+    now: '2026-01-05T10:40:00Z',
+    signals: [HEAD, `review alpha[bot] APPROVED aaaaaaaa ${at} bot`, 'artifacts unavailable', 'check Test completed success', 'checks settled'],
+    facts: 'alpha is the only reviewer of this repository and has no finding. No open thread. Nothing is left to push. No UI change.',
+    expect: { green: true, ask_again: [], fix_check: [], ask_user: false },
+  },
+  {
+    name: 'finding that is only in an artifact',
+    now: '2026-01-05T10:40:00Z',
+    signals: [HEAD, `review alpha[bot] COMMENTED aaaaaaaa ${at} bot`, `artifact 3 alpha[bot] aaaaaaaa ${at} bot`, 'check Test completed success', 'checks settled'],
+    facts: 'The review body of alpha is "Overview in the Artifacts tab". Artifact 3 says: "High: the delete route has no permission check". The code confirms it. No thread exists. Nobody answered. No UI change.',
+    expect: { green: false, ask_again: [], fix_check: [], ask_user: false },
+  },
 ];

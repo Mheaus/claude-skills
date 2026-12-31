@@ -10,7 +10,8 @@ A green test suite says the code does what the tests say. This says what the cha
 Files of this skill:
 
 - `scripts/devenv.sh` — starts, checks and stops the dev environment (`up` / `status` / `down`).
-- `scripts/publish.sh` — puts the evidence on MinIO and links it from the PR, or prints a URL.
+- `scripts/publish.sh` — publishes the evidence: an artifact of the PR and a comment, or a URL.
+- `artifacts.md` — how the Artifacts tab of a PR works: read, write, limits, fallback.
 - `drivers.md` — how to drive each kind of surface, and which evidence it gives.
 - `lib/harness.mjs` — the Playwright harness of the web driver.
 - `chrome.md` — the Claude in Chrome driver and its traps (`/tf`, or `chrome` in the arguments).
@@ -64,16 +65,28 @@ Pick the driver in `drivers.md`. The default for a page is Playwright (`lib/harn
 ## 4. Publish the evidence
 
 ```bash
-~/.claude/skills/test-feature/scripts/publish.sh <file> --title "<feature>" --note "<what it proves>"
+~/.claude/skills/test-feature/scripts/publish.sh <captures and recording...> \
+  --title "<feature>" --note "<what it proves, with the measured values>"
 ```
 
-It takes the PR of the current branch and prints `HOST`, `URL` and `COMMENT`.
+It takes the PR of the current branch and prints `URL`, `ARTIFACT` and `COMMENT`.
 
-- The file goes **to MinIO**, and the comment links to it. The comment keeps the author that gh
-  uses, the App of the agent for example.
-- `--github` uploads an image or a video up to 10 MB to GitHub (`gh pr comment --attach`, gh 2.99
-  or later). The upload endpoint refuses an App installation token, so the script posts it with
-  the user's own login: the comment has the user as its author. Use it only if the user asks.
+- **One call with all the files**: the `.png` of each state, the recording, the transcript. The
+  script makes one artifact in the Artifacts tab of the PR, and a comment that links to
+  it and shows the media, for a person who does not have the tab.
+  Give the `.png` files each time there is a page: an agent that reads the artifact cannot play a
+  video.
+- **Push before you publish.** The artifact names the commit that you tested. A commit that is not
+  in the PR cannot be linked. If you tested another commit than `HEAD`, give `--commit <sha>`.
+- **Keep the same `--title`** when you test the same feature again: the script makes a new version of
+  the artifact and edits its comment.
+- **`ARTIFACT none`** means that GitHub refused the artifact. The comment then carries all the
+  evidence: go on. The causes are in `artifacts.md`.
+- **A video goes to GitHub**, so the artifact and the comment show a player. The upload endpoint
+  refuses an App installation token: the script sends the file with the user's own login. This posts
+  nothing in the name of the user: the artifact and the comment keep the author that gh uses, the App
+  of the agent for example. If GitHub refuses the file, it goes to MinIO and the artifact links to it.
+- An image goes **to MinIO**, or to GitHub with `--github`. A transcript stays in the artifact.
 - With no PR, it uploads to MinIO and prints the URL: post it as a comment on the Linear issue.
 
 Never publish a secret, a token or personal data. A screenshot or a log can show them.
@@ -93,7 +106,7 @@ it. `$DEV status` lists what is still up. Stop it even when the test failed.
 
 ```
 ## Test — <feature>
-Surface: <url, command or route> · Evidence: <comment or Linear link>
+Surface: <url, command or route> · Evidence: <artifact, comment or Linear link>
 Passed: <each check, with the value that proves it>
 Issues: <steps to reproduce, the error, the log line>
 Not tested: <what you could not reach, and why>
@@ -103,7 +116,7 @@ Environment: <started and stopped | reused, left running> · Files the run chang
 ## Rules
 
 - This skill changes no source file, and commits nothing. Its writes: the environment state under
-  `$TMPDIR/claude-devenv`, the scratchpad, the bucket, the PR or Linear comment.
+  `$TMPDIR/claude-devenv`, the scratchpad, the bucket, the PR artifact, the PR or Linear comment.
 - Stop only what `devenv.sh` started. A server of the user, in another terminal, stays up.
 - If a step fails twice in the same way, stop and say what you saw. Do not loop.
 - If the recording shows the feature misbehaving, the report says so. Do not publish it as a pass.

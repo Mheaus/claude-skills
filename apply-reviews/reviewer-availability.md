@@ -10,7 +10,7 @@ PR=<n> REPO=<owner/repo> ~/.claude/skills/apply-reviews/scripts/pr-signals.sh
 ```
 
 It prints one line per signal: reviews on every head, line comments (replies included),
-conversation comments, quota notices, and the checks and commit statuses of the head commit. Two
+conversation comments, quota notices, PR artifacts, and the checks and commit statuses of the head commit. Two
 calls with nothing new give the same output, so a watch diffs two snapshots. Use it in place of
 hand-written `jq` filters. Those filters used to watch the bots only, and they missed the user's
 comments.
@@ -23,6 +23,26 @@ resume and a second machine; a list of posted IDs does not.
 A PR opened before this rule has unmarked comments of the agent: replies, test recordings. Before
 you treat a `human` line with the user's login as a request, read its body. A reply with a commit
 SHA or a « Test recording » is the agent's own.
+
+## Artifacts of the PR
+
+An `artifact` line is a document in the Artifacts tab of the PR. A review bot can put its summary
+there, and a person or a workflow can put a report there. Read each one that is not yours:
+
+```bash
+gh api repos/<owner>/<repo>/pulls/<n>/artifacts/<number> --jq '.artifact.commit_oid, .artifact.body'
+```
+
+- A finding in an artifact counts like a finding in a review body. The same finding is often in a
+  thread or in the review body too: handle it once, and answer in the thread.
+- An artifact has no thread. Answer a finding that is only there in a PR comment that names it.
+- An artifact on an older commit describes older code. Check the finding on the head first.
+- An artifact of a person stops the first-review wait, like a comment of a person. This is intended.
+- An artifact is not a review of the head. It does not lift or replace one.
+
+`artifacts unavailable` means that the API refused. Go on with the other signals: it is not a
+failure, and not a reason to wait. The rest is in
+[`../test-feature/artifacts.md`](../test-feature/artifacts.md).
 
 ## A reviewer that cannot review
 

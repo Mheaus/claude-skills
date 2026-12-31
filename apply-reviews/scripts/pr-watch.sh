@@ -38,7 +38,11 @@ while [ "$quiet" -lt "$QUIET" ]; do
     echo "snapshot failed, retry"
     continue
   fi
-  new=$(comm -13 <(echo "$seen") <(echo "$now"))
+  # A short failure of the artifacts API must not make the known artifacts look new after it.
+  if echo "$now" | grep -qx 'artifacts unavailable'; then
+    now=$(printf '%s\n%s\n' "$now" "$(echo "$seen" | grep '^artifact ')" | grep . | sort -u)
+  fi
+  new=$(comm -13 <(echo "$seen") <(echo "$now") | grep -vx 'artifacts unavailable')
   seen=$now
   if [ -n "$new" ]; then
     echo "$new"

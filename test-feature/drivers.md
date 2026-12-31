@@ -1,7 +1,8 @@
 # Drivers
 
 One driver per kind of surface. Each gives a piece of evidence that `scripts/publish.sh` accepts.
-Keep the runner and its output in the scratchpad, never in the repo.
+Keep the runner and its output in the scratchpad, never in the repo. Publish the captures of each state
+with the recording, in one call.
 
 | Surface | Driver | Evidence |
 | --- | --- | --- |

@@ -13,7 +13,7 @@ else, Playwright is faster and has none of the traps below.
 4. `navigate` to the page, then drive it with `computer`, `find`, `form_input`. Read errors with
    `read_console_messages` (pattern `error`) and `read_network_requests`.
 5. `gif_creator` stop, then export with `download: true` and a `filename`: the file goes to
-   `~/Downloads/<filename>.gif`. Publish it with `scripts/publish.sh`.
+   `~/Downloads/<filename>.gif`. Publish it with `scripts/publish.sh`: a `.gif` shows in the artifact.
 
 ## Traps
 
